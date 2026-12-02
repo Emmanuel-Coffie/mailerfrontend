@@ -116,6 +116,12 @@ export function ImportContacts() {
         <section className="panel import-success" role="status">
           <CheckCircleOutline sx={{ fontSize: 48, color: "primary.main" }} />
           <Typography variant="h2">Your audience is ready</Typography>
+          {!!result.blacklisted && (
+            <Typography color="warning.dark">
+              Blacklisted addresses in this import ({result.blacklisted}) will
+              be excluded from sends.
+            </Typography>
+          )}
           <Typography color="text.secondary">
             {result.imported} new contacts added. {result.existing} existing
             contacts kept.
@@ -263,6 +269,16 @@ export function ImportContacts() {
                   <span>unique valid contacts</span>
                 </div>
                 <Typography color="text.secondary">
+                  {!!preview.blacklisted && (
+                    <Typography
+                      component="span"
+                      role="status"
+                      color="warning.dark"
+                    >
+                      {preview.blacklisted} blacklisted and excluded from sends
+                      ·{" "}
+                    </Typography>
+                  )}
                   {preview.imported} new · {preview.existing} already saved ·{" "}
                   {preview.duplicates} duplicate rows
                 </Typography>

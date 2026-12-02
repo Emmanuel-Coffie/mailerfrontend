@@ -46,11 +46,16 @@ let access = initialTokens.access;
 let refresh = initialTokens.refresh;
 let refreshFlight: Promise<string> | null = null;
 let epoch = 0;
+let workspace = "mine";
+export function selectWorkspace(value: string) {
+  workspace = value;
+}
 const listeners = new Set<() => void>();
 export const session = {
   get: () => access,
   set: (tokens: { access: string; refresh: string }) => {
     epoch++;
+    workspace = "mine";
     access = tokens.access;
     refresh = tokens.refresh;
     try {
@@ -64,6 +69,7 @@ export const session = {
   },
   clear: () => {
     epoch++;
+    workspace = "mine";
     access = "";
     refresh = "";
     try {
@@ -84,6 +90,12 @@ export const session = {
   },
 };
 client.interceptors.request.use((config) => {
+  if (
+    config.url?.startsWith("/api/email/") &&
+    config.params?.workspace === undefined
+  ) {
+    config.params = { ...config.params, workspace };
+  }
   if (access) config.headers.Authorization = `Bearer ${access}`;
   return config;
 });

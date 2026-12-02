@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Button as MuiButton,
+  Chip,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -85,10 +86,16 @@ export function ContactEditor({
       initial={initial}
       fields={contactFields}
       onSave={async (values) => {
-        if (contact)
-          await contactsApi.update(contact.id, values as Partial<Contact>);
-        else await contactsApi.create(values as Partial<Contact>);
-        notice(contact ? "Contact updated" : "Contact created");
+        const saved = contact
+          ? await contactsApi.update(contact.id, values as Partial<Contact>)
+          : await contactsApi.create(values as Partial<Contact>);
+        if (saved.blacklisted) {
+          notice(
+            "Contact saved. This email is blacklisted and will be excluded from sends.",
+          );
+        } else {
+          notice(contact ? "Contact updated" : "Contact created");
+        }
       }}
       onDone={onDone}
       submitLabel={contact ? "Save changes" : "Create contact"}
@@ -196,7 +203,19 @@ export function Contacts() {
               { name: "Position", render: (c) => c.position || "—" },
               {
                 name: "Status",
-                render: (c) => <StatusChip status={c.status} />,
+                render: (c) => (
+                  <>
+                    <StatusChip status={c.status} />
+                    {c.blacklisted && (
+                      <Chip
+                        label="Blacklisted"
+                        size="small"
+                        color="warning"
+                        sx={{ ml: 0.5 }}
+                      />
+                    )}
+                  </>
+                ),
               },
               { name: "Date added", render: (c) => date(c.created_at) },
               {
@@ -320,7 +339,7 @@ export function Contacts() {
       <ConfirmDialog
         open={!!deleting}
         title="Delete contact?"
-        description={`Delete ${deleting?.email}? Contacts with campaign history cannot be deleted.`}
+        description={`Remove ${deleting?.email} from this workspace and its contact lists? Delivery history and blacklist entries will be kept.`}
         busy={busy}
         onClose={() => setDeleting(undefined)}
         onConfirm={async () => {
@@ -382,6 +401,14 @@ export function ContactDetail() {
             ))}
             <Detail name="Status">
               <StatusChip status={state.data.status} />
+              {state.data.blacklisted && (
+                <Chip
+                  label="Blacklisted"
+                  size="small"
+                  color="warning"
+                  sx={{ ml: 0.5 }}
+                />
+              )}
             </Detail>
           </section>
           <section className="panel">

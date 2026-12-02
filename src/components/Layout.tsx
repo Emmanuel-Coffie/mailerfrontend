@@ -1,5 +1,11 @@
 import { useState, type ElementType, type MouseEvent } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
 import {
   Avatar,
   Badge,
@@ -10,6 +16,7 @@ import {
   Menu,
   MenuItem,
   Tooltip,
+  TextField,
 } from "@mui/material";
 import DashboardOutlined from "@mui/icons-material/DashboardOutlined";
 import PeopleOutline from "@mui/icons-material/PeopleOutline";
@@ -26,6 +33,9 @@ import AddCircleOutlineOutlined from "@mui/icons-material/AddCircleOutlineOutlin
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import MoreVertOutlined from "@mui/icons-material/MoreVertOutlined";
 import KeyboardArrowRightOutlined from "@mui/icons-material/KeyboardArrowRightOutlined";
+import { client, selectWorkspace } from "../api/client";
+import { useResource } from "../hooks";
+import { ErrorNotice } from "./ui";
 import { useAuth } from "../auth";
 import { GreenHaulLogo } from "./Logo";
 import avatarImg from "../assets/images/brother_kojo_avatar_1790812971674.jpg";
@@ -735,6 +745,18 @@ export function Layout() {
 
   const { username, logout } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [workspace, setWorkspace] = useState("mine");
+  const workspaceOptions = useResource(
+    async () =>
+      (
+        await client.get<{
+          can_switch: boolean;
+          users: { id: number; username: string }[];
+        }>("/api/email/workspaces/")
+      ).data,
+    username,
+  );
 
   const allItems = navigationSections.flatMap((section) => section.items);
   const current =
@@ -1040,7 +1062,34 @@ export function Layout() {
       {/* 3. WORKSPACE VIEWPORT STARTING UNDER TOPBAR */}
       <div className="gh-workspace">
         <main id="main" className="gh-page" tabIndex={-1}>
-          <Outlet />
+          <ErrorNotice
+            error={workspaceOptions.error}
+            retry={workspaceOptions.reload}
+          />
+          {workspaceOptions.data?.can_switch && (
+            <TextField
+              select
+              size="small"
+              label="Workspace"
+              value={workspace}
+              sx={{ mb: 2, minWidth: 190, maxWidth: "100%" }}
+              onChange={(event) => {
+                const selected = event.target.value;
+                selectWorkspace(selected);
+                setWorkspace(selected);
+                navigate("/dashboard", { replace: true });
+              }}
+            >
+              <MenuItem value="mine">My workspace</MenuItem>
+              <MenuItem value="legacy">Legacy shared workspace</MenuItem>
+              {workspaceOptions.data.users.map((user) => (
+                <MenuItem key={user.id} value={String(user.id)}>
+                  {user.username}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
+          <Outlet key={workspace} />
         </main>
       </div>
 

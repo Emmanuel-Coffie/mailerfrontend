@@ -405,6 +405,10 @@ export async function mockAdapter(
     });
   }
 
+  if (url === "/api/email/workspaces/" && method === "get") {
+    return createSuccessResponse(config, { can_switch: false, users: [] });
+  }
+
   // 3. Dashboard metrics
   if (url === "/api/email/dashboard/" && method === "get") {
     const totalContacts = db.contacts.length;

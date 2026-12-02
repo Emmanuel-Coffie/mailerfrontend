@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button as MuiButton } from "@mui/material";
 import AddOutlined from "@mui/icons-material/AddOutlined";
@@ -7,19 +8,22 @@ import SearchOffOutlined from "@mui/icons-material/SearchOffOutlined";
 import SendOutlined from "@mui/icons-material/SendOutlined";
 import TuneOutlined from "@mui/icons-material/TuneOutlined";
 import AutoGraphOutlined from "@mui/icons-material/AutoGraphOutlined";
+import { normalizeError } from "../api/client";
+import type { ApiError, Campaign } from "../api/types";
 import { campaignsApi } from "../api/campaigns";
 import { useQuery, useResource, date, label } from "../hooks";
 import {
+  ConfirmDialog,
   DataTable,
   Empty,
   ErrorNotice,
   Filter,
-  Loading,
   TableSkeleton,
   PageHeading,
   Pager,
   SearchField,
   StatusChip,
+  useNotice,
 } from "../components/ui";
 export const campaignStatuses = [
   "draft",
@@ -33,6 +37,10 @@ export const campaignStatuses = [
 export function Campaigns() {
   const query = useQuery();
   const state = useResource(() => campaignsApi.list(query.query), query.key);
+  const [deleting, setDeleting] = useState<Campaign>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError>();
+  const notice = useNotice();
   return (
     <>
       <PageHeading
@@ -49,9 +57,10 @@ export function Campaigns() {
           </MuiButton>
         }
       />
-      <ErrorNotice error={state.error} retry={state.reload} />
+      <ErrorNotice error={error || state.error} retry={state.reload} />
       <section className="panel" style={{ padding: 0 }}>
-        {(Boolean(query.key) || (state.data && state.data.results.length > 0)) && (
+        {(Boolean(query.key) ||
+          (state.data && state.data.results.length > 0)) && (
           <div className="toolbar">
             <SearchField
               value={String(query.query.search || "")}
@@ -99,17 +108,32 @@ export function Campaigns() {
               {
                 name: "Actions",
                 render: (c) => (
-                  <MuiButton
-                    component={Link}
-                    variant="text"
-                    to={
-                      c.status === "draft"
-                        ? `/campaigns/create?draft=${c.id}`
-                        : `/campaigns/${c.id}`
-                    }
-                  >
-                    {c.status === "draft" ? "Continue draft" : "View campaign"}
-                  </MuiButton>
+                  <>
+                    <MuiButton
+                      component={Link}
+                      variant="text"
+                      to={
+                        c.status === "draft"
+                          ? `/campaigns/create?draft=${c.id}`
+                          : `/campaigns/${c.id}`
+                      }
+                    >
+                      {c.status === "draft"
+                        ? "Continue draft"
+                        : "View campaign"}
+                    </MuiButton>
+                    <MuiButton
+                      variant="text"
+                      color="error"
+                      onClick={() => {
+                        setError(undefined);
+                        setDeleting(c);
+                      }}
+                      aria-label={`Delete campaign ${c.name}`}
+                    >
+                      Delete
+                    </MuiButton>
+                  </>
                 ),
               },
             ]}
@@ -134,9 +158,7 @@ export function Campaigns() {
                 <Empty
                   badgeText="Campaign Workspace"
                   icon={
-                    <CampaignOutlined
-                      sx={{ fontSize: 32, color: "#0E7A4B" }}
-                    />
+                    <CampaignOutlined sx={{ fontSize: 32, color: "#0E7A4B" }} />
                   }
                   title="No campaigns yet"
                   description="You haven't launched or scheduled any campaigns yet. Compose a personalized broadcast to communicate with your contacts."
@@ -191,6 +213,28 @@ export function Campaigns() {
           onChange={(v) => query.set("page", String(v))}
         />
       </section>
+      <ConfirmDialog
+        open={!!deleting}
+        title="Delete campaign?"
+        description={`Remove “${deleting?.name}” from this workspace? Any remaining sends will be cancelled. Delivery history will be kept.`}
+        busy={busy}
+        onClose={() => setDeleting(undefined)}
+        onConfirm={async () => {
+          if (!deleting) return;
+          setBusy(true);
+          try {
+            await campaignsApi.remove(deleting.id);
+            notice("Campaign deleted");
+            query.set("page", "1");
+            state.reload();
+          } catch (error) {
+            setError(normalizeError(error));
+          } finally {
+            setDeleting(undefined);
+            setBusy(false);
+          }
+        }}
+      />
     </>
   );
 }

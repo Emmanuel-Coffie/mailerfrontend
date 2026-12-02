@@ -22,6 +22,7 @@ export interface Timestamps {
   updated_at: string;
 }
 export interface Contact extends Timestamps {
+  blacklisted?: boolean;
   first_name: string;
   last_name: string;
   email: string;
@@ -147,6 +148,7 @@ export interface ImportResult {
   duplicates: number;
   existing: number;
   imported: number;
+  blacklisted?: number;
 }
 export interface PrepareResult {
   selected: number;
