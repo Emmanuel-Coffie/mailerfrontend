@@ -1,5 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useOutletContext,
+  useParams,
+} from "react-router-dom";
 import {
   Button as MuiButton,
   Chip,
@@ -103,6 +108,7 @@ export function ContactEditor({
   );
 }
 export function Contacts() {
+  const canManage = useOutletContext<boolean | undefined>();
   const query = useQuery();
   const state = useResource(() => contactsApi.list(query.query), query.key);
   const lists = useResource(listsApi.all, "lists");
@@ -116,12 +122,13 @@ export function Contacts() {
       <PageHeading
         title="Contacts"
         kicker="Audience Directory"
-        description="Manage verified customer and partner records, inspect deliverability health, and segment audiences for tailored communication."
+        description="Browse contacts shared across all workspaces. Audience managers can add, edit, and remove contacts."
         actions={
           <>
             <MuiButton
               component={Link}
               to="/contacts/import"
+              disabled={!canManage}
               variant="outlined"
               startIcon={<UploadFileOutlined />}
             >
@@ -129,6 +136,7 @@ export function Contacts() {
             </MuiButton>
             <MuiButton
               startIcon={<AddOutlined />}
+              disabled={!canManage}
               onClick={() => setEditing(null)}
             >
               Add contact
@@ -225,6 +233,7 @@ export function Contacts() {
                     <MuiButton
                       variant="text"
                       size="small"
+                      disabled={!canManage}
                       onClick={() => setEditing(c)}
                     >
                       Edit
@@ -233,6 +242,7 @@ export function Contacts() {
                       variant="text"
                       color="error"
                       size="small"
+                      disabled={!canManage}
                       onClick={() => setDeleting(c)}
                     >
                       Delete
@@ -272,6 +282,7 @@ export function Contacts() {
                     <MuiButton
                       variant="contained"
                       startIcon={<PersonAddOutlined />}
+                      disabled={!canManage}
                       onClick={() => setEditing(null)}
                     >
                       Add contact
@@ -282,6 +293,7 @@ export function Contacts() {
                       variant="outlined"
                       component={Link}
                       to="/contacts/import"
+                      disabled={!canManage}
                       startIcon={<CloudUploadOutlined />}
                     >
                       Import spreadsheet
@@ -363,6 +375,7 @@ export function Contacts() {
   );
 }
 export function ContactDetail() {
+  const canManage = useOutletContext<boolean | undefined>();
   const { id = "" } = useParams();
   const state = useResource(() => contactsApi.get(id), id);
   const [edit, setEdit] = useState(false);
@@ -381,7 +394,10 @@ export function ContactDetail() {
             <MuiButton component={Link} to="/contacts" variant="outlined">
               Back to contacts
             </MuiButton>
-            <MuiButton onClick={() => setEdit(true)} disabled={!state.data}>
+            <MuiButton
+              onClick={() => setEdit(true)}
+              disabled={!state.data || !canManage}
+            >
               Edit contact
             </MuiButton>
           </>

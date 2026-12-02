@@ -406,7 +406,11 @@ export async function mockAdapter(
   }
 
   if (url === "/api/email/workspaces/" && method === "get") {
-    return createSuccessResponse(config, { can_switch: false, users: [] });
+    return createSuccessResponse(config, {
+      can_switch: false,
+      can_manage_audience: true,
+      users: [],
+    });
   }
 
   // 3. Dashboard metrics
@@ -772,6 +776,18 @@ export async function mockAdapter(
       saveDatabase(db);
       return createSuccessResponse(config, null, 204);
     }
+  }
+
+  if (
+    /^\/api\/email\/lists\/\d+\/delete-impact\/$/.test(url) &&
+    method === "get"
+  ) {
+    const id = Number(url.split("/")[4]);
+    return createSuccessResponse(config, {
+      draft_count: db.campaigns.filter(
+        (c) => c.status === "draft" && c.contact_lists.includes(id),
+      ).length,
+    });
   }
 
   if (url === "/api/email/lists/" || url.startsWith("/api/email/lists/?")) {

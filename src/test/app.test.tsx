@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { routes } from "../App";
 import { session, normalizeError } from "../api/client";
+import { workspacesApi } from "../api/workspaces";
 import { authApi } from "../api/auth";
 import { dashboardApi } from "../api/dashboard";
 import { contactsApi } from "../api/contacts";
@@ -69,6 +70,11 @@ function mount(path: string, authenticated = true) {
 }
 beforeEach(() => {
   session.clear();
+  vi.spyOn(workspacesApi, "get").mockResolvedValue({
+    can_switch: false,
+    can_manage_audience: true,
+    users: [],
+  });
   vi.spyOn(dashboardApi, "get").mockResolvedValue(metrics);
   vi.spyOn(contactsApi, "list").mockResolvedValue(empty);
   vi.spyOn(listsApi, "all").mockResolvedValue([]);
@@ -123,6 +129,20 @@ describe("audience and templates", () => {
     mount("/contacts");
     expect(await screen.findByText("No contacts yet")).toBeInTheDocument();
     expect(contactsApi.list).toHaveBeenCalledWith({});
+  });
+  it("lets regular users browse the audience without editing it", async () => {
+    vi.mocked(workspacesApi.get).mockResolvedValue({
+      can_switch: false,
+      can_manage_audience: false,
+      users: [],
+    });
+    mount("/contacts");
+    expect(await screen.findByText("No contacts yet")).toBeInTheDocument();
+    for (const button of screen.getAllByRole("button", {
+      name: "Add contact",
+    })) {
+      expect(button).toBeDisabled();
+    }
   });
   it("validates contact email before saving", async () => {
     const create = vi.spyOn(contactsApi, "create");

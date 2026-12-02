@@ -43,6 +43,8 @@ export interface ContactList extends Timestamps {
   contacts: number[];
 }
 export interface EmailTemplate extends Timestamps {
+  shared?: boolean;
+  can_edit?: boolean;
   name: string;
   subject: string;
   html_content: string;
@@ -51,6 +53,7 @@ export interface EmailTemplate extends Timestamps {
 export interface Campaign extends EmailTemplate {
   template: number | null;
   contact_lists: number[];
+  excluded_emails?: string[];
   from_name: string;
   from_email: string;
   reply_to: string;
@@ -151,6 +154,7 @@ export interface ImportResult {
   blacklisted?: number;
 }
 export interface PrepareResult {
+  manually_excluded?: number;
   selected: number;
   duplicates_removed: number;
   unsubscribed_excluded: number;

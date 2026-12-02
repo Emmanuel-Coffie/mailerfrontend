@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useOutletContext, useParams } from "react-router-dom";
 import {
   Button as MuiButton,
   Checkbox,
@@ -57,10 +57,14 @@ function ListEditor({
   );
 }
 export function Lists() {
+  const canManage = useOutletContext<boolean | undefined>();
   const query = useQuery();
   const state = useResource(() => listsApi.list(query.query), query.key);
   const [editing, setEditing] = useState<ContactList | null | undefined>();
-  const [deleting, setDeleting] = useState<ContactList>();
+  const [deleting, setDeleting] = useState<{
+    list: ContactList;
+    drafts: number;
+  }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ApiError>();
   const notice = useNotice();
@@ -69,10 +73,11 @@ export function Lists() {
       <PageHeading
         title="Contact lists"
         kicker="Audience Segmentation"
-        description="Organize your audience into targeted dynamic and static cohorts for tailored campaign delivery and automated routing."
+        description="Use shared contact lists in any workspace. Audience managers can create lists and change membership."
         actions={
           <MuiButton
             startIcon={<AddOutlined />}
+            disabled={!canManage}
             onClick={() => setEditing(null)}
           >
             Create list
@@ -81,7 +86,8 @@ export function Lists() {
       />
       <ErrorNotice error={error || state.error} retry={state.reload} />
       <section className="panel" style={{ padding: 0 }}>
-        {(Boolean(query.key) || (state.data && state.data.results.length > 0)) && (
+        {(Boolean(query.key) ||
+          (state.data && state.data.results.length > 0)) && (
           <div className="toolbar">
             <SearchField
               value={String(query.query.search || "")}
@@ -111,13 +117,29 @@ export function Lists() {
                 name: "Actions",
                 render: (l) => (
                   <div className="actions">
-                    <MuiButton variant="text" onClick={() => setEditing(l)}>
+                    <MuiButton
+                      variant="text"
+                      disabled={!canManage}
+                      onClick={() => setEditing(l)}
+                    >
                       Edit
                     </MuiButton>
                     <MuiButton
                       variant="text"
                       color="error"
-                      onClick={() => setDeleting(l)}
+                      disabled={!canManage || busy}
+                      onClick={async () => {
+                        setBusy(true);
+                        setError(undefined);
+                        try {
+                          const impact = await listsApi.deleteImpact(l.id);
+                          setDeleting({ list: l, drafts: impact.draft_count });
+                        } catch (e) {
+                          setError(normalizeError(e));
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
                     >
                       Delete
                     </MuiButton>
@@ -156,6 +178,7 @@ export function Lists() {
                     <MuiButton
                       variant="contained"
                       startIcon={<AddOutlined />}
+                      disabled={!canManage}
                       onClick={() => setEditing(null)}
                     >
                       Create list
@@ -166,9 +189,7 @@ export function Lists() {
                       title: "Segment by Customer Type",
                       description:
                         "Group leads, subscribers, or VIP clients for customized email flows.",
-                      icon: (
-                        <PeopleAltOutlined sx={{ fontSize: 16 }} />
-                      ),
+                      icon: <PeopleAltOutlined sx={{ fontSize: 16 }} />,
                     },
                     {
                       title: "Direct Campaign Inclusion",
@@ -208,14 +229,14 @@ export function Lists() {
       <ConfirmDialog
         open={!!deleting}
         title="Delete list?"
-        description={`Delete “${deleting?.name}”? Contacts will remain in your audience. Draft campaigns using this list will lose this audience selection.`}
+        description={`Delete “${deleting?.list.name}”? ${deleting?.drafts ?? 0} draft(s) will lose this list. Contacts and already-prepared schedules will be kept.`}
         busy={busy}
         onClose={() => setDeleting(undefined)}
         onConfirm={async () => {
           if (!deleting) return;
           setBusy(true);
           try {
-            await listsApi.remove(deleting.id);
+            await listsApi.remove(deleting.list.id);
             notice("List deleted");
             query.set("page", "1");
             state.reload();
@@ -231,6 +252,7 @@ export function Lists() {
   );
 }
 export function ListDetail() {
+  const canManage = useOutletContext<boolean | undefined>();
   const { id = "" } = useParams();
   const query = useQuery();
   const state = useResource(() => listsApi.get(id), id);
@@ -282,11 +304,12 @@ export function ListDetail() {
             <MuiButton
               variant="outlined"
               onClick={() => setEditing(true)}
-              disabled={!state.data}
+              disabled={!state.data || !canManage}
             >
               Edit list
             </MuiButton>
             <MuiButton
+              disabled={!canManage}
               onClick={() => setOpen(true)}
               startIcon={<AddOutlined />}
             >
@@ -339,7 +362,7 @@ export function ListDetail() {
                 render: (c) => (
                   <MuiButton
                     variant="text"
-                    disabled={busy}
+                    disabled={busy || !canManage}
                     onClick={() => void update([c.id], false)}
                   >
                     Remove from list
@@ -352,7 +375,10 @@ export function ListDetail() {
                 title="No contacts in this view"
                 description="Add contacts to the list or adjust your search."
                 action={
-                  <MuiButton onClick={() => setOpen(true)}>
+                  <MuiButton
+                    disabled={!canManage}
+                    onClick={() => setOpen(true)}
+                  >
                     Add contacts
                   </MuiButton>
                 }

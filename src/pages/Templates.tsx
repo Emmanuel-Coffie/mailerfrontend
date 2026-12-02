@@ -125,6 +125,10 @@ export function Templates() {
                 ),
               },
               { name: "Subject", render: (t) => t.subject },
+              {
+                name: "Visibility",
+                render: (t) => (t.shared ? "Shared" : "Personal"),
+              },
               { name: "Last updated", render: (t) => date(t.updated_at) },
               {
                 name: "Actions",
@@ -142,11 +146,12 @@ export function Templates() {
                       to={`/templates/${t.id}`}
                       variant="text"
                     >
-                      Edit & preview
+                      {t.can_edit === false ? "Preview" : "Edit & preview"}
                     </MuiButton>
                     <MuiButton
                       variant="text"
                       color="error"
+                      disabled={t.can_edit === false}
                       onClick={() => setDeleting(t)}
                     >
                       Delete
@@ -281,7 +286,13 @@ export function TemplateEditor() {
   return (
     <>
       <PageHeading
-        title={id ? "Edit template" : "Create template"}
+        title={
+          state.data?.can_edit === false
+            ? state.data.name
+            : id
+              ? "Edit template"
+              : "Create template"
+        }
         description="Your words. Your style. An email worth opening."
         actions={
           <MuiButton component={Link} to="/templates" variant="outlined">
@@ -294,50 +305,69 @@ export function TemplateEditor() {
         <Loading />
       ) : (
         <div className="template-editor-form">
-          <EditorForm
-            key={id || "new"}
-            initial={{
-              name:
-                state.data?.name ||
-                starterInfo.find((item) => item.id === starter)?.name ||
-                "",
-              subject:
-                state.data?.subject ||
-                starterInfo.find((item) => item.id === starter)?.name ||
-                "",
-              html_content:
-                state.data?.html_content ||
-                (startingDesign ? renderEmail(startingDesign) : ""),
-              text_content:
-                state.data?.text_content ||
-                (startingDesign ? designText(startingDesign) : ""),
-            }}
-            fields={[]}
-            onSave={async (values) => {
-              if (id) await templatesApi.update(id, values);
-              else await templatesApi.create(values);
-              notice("Template saved");
-            }}
-            onDone={() => void navigate("/templates")}
-            submitLabel="Save template"
-          >
-            <section className="template-editor-meta">
-              <div className="grid grid-2">
-                <Field {...templateFields[0]} />
-                <Field {...templateFields[1]} />
-              </div>
-            </section>
-            <EmailDesignerField />
-            <details className="plain-text-details">
-              <summary>Plain text & accessibility</summary>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                A readable fallback for inboxes that do not display formatted
-                emails. Visual edits regenerate this version; make any final
-                text adjustments after designing.
-              </Typography>
-              <Field {...templateFields[3]} />
-            </details>
-          </EditorForm>
+          {state.data?.can_edit === false ? (
+            <MuiButton component={Link} to={`/campaigns/create?template=${id}`}>
+              Use in campaign
+            </MuiButton>
+          ) : (
+            <EditorForm
+              key={id || "new"}
+              initial={{
+                name:
+                  state.data?.name ||
+                  starterInfo.find((item) => item.id === starter)?.name ||
+                  "",
+                subject:
+                  state.data?.subject ||
+                  starterInfo.find((item) => item.id === starter)?.name ||
+                  "",
+                visibility: state.data?.shared ? "Shared" : "Personal",
+                html_content:
+                  state.data?.html_content ||
+                  (startingDesign ? renderEmail(startingDesign) : ""),
+                text_content:
+                  state.data?.text_content ||
+                  (startingDesign ? designText(startingDesign) : ""),
+              }}
+              fields={[]}
+              onSave={async (values) => {
+                const { visibility, ...content } = values;
+                const payload = { ...content, shared: visibility === "Shared" };
+                if (id) await templatesApi.update(id, payload);
+                else await templatesApi.create(payload);
+                notice("Template saved");
+              }}
+              onDone={() => void navigate("/templates")}
+              submitLabel="Save template"
+            >
+              <section className="template-editor-meta">
+                <div className="grid grid-2">
+                  <Field {...templateFields[0]} />
+                  <Field {...templateFields[1]} />
+                  <Field
+                    name="visibility"
+                    label="Visibility"
+                    options={["Personal", "Shared"]}
+                    hint="Shared templates are available to every workspace."
+                  />
+                </div>
+              </section>
+              <EmailDesignerField />
+              <details className="plain-text-details">
+                <summary>Plain text & accessibility</summary>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ mb: 2 }}
+                >
+                  A readable fallback for inboxes that do not display formatted
+                  emails. Visual edits regenerate this version; make any final
+                  text adjustments after designing.
+                </Typography>
+                <Field {...templateFields[3]} />
+              </details>
+            </EditorForm>
+          )}
           {id && (
             <section className="panel saved-preview-panel">
               <Typography variant="h2">Preview saved template</Typography>

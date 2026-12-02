@@ -33,7 +33,8 @@ import AddCircleOutlineOutlined from "@mui/icons-material/AddCircleOutlineOutlin
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import MoreVertOutlined from "@mui/icons-material/MoreVertOutlined";
 import KeyboardArrowRightOutlined from "@mui/icons-material/KeyboardArrowRightOutlined";
-import { client, selectWorkspace } from "../api/client";
+import { selectWorkspace } from "../api/client";
+import { workspacesApi } from "../api/workspaces";
 import { useResource } from "../hooks";
 import { ErrorNotice } from "./ui";
 import { useAuth } from "../auth";
@@ -747,16 +748,7 @@ export function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [workspace, setWorkspace] = useState("mine");
-  const workspaceOptions = useResource(
-    async () =>
-      (
-        await client.get<{
-          can_switch: boolean;
-          users: { id: number; username: string }[];
-        }>("/api/email/workspaces/")
-      ).data,
-    username,
-  );
+  const workspaceOptions = useResource(workspacesApi.get, username);
 
   const allItems = navigationSections.flatMap((section) => section.items);
   const current =
@@ -1089,7 +1081,10 @@ export function Layout() {
               ))}
             </TextField>
           )}
-          <Outlet key={workspace} />
+          <Outlet
+            key={workspace}
+            context={workspaceOptions.data?.can_manage_audience}
+          />
         </main>
       </div>
 

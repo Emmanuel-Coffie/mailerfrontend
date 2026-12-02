@@ -62,6 +62,7 @@ export function CampaignWizard() {
   const form = useForm<FormValues>({ defaultValues: defaults });
   const [step, setStep] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
+  const [exclusions, setExclusions] = useState("");
   const [template, setTemplate] = useState<number | null>(null);
   const [report, setReport] = useState<PrepareResult>();
   const [busy, setBusy] = useState(false);
@@ -90,6 +91,7 @@ export function CampaignWizard() {
         ),
       );
       setSelected(saved.data.contact_lists);
+      setExclusions((saved.data.excluded_emails || []).join("\n"));
       setTemplate(saved.data.template);
       setAudienceDirty(false);
     }
@@ -116,10 +118,18 @@ export function CampaignWizard() {
       : "Choose a date and time";
   const values = form.watch();
   const chosenTemplate = templates.data?.find((t) => t.id === template);
-  const html = values.html_content || chosenTemplate?.html_content || "";
-  const text = values.text_content || chosenTemplate?.text_content || "";
+  const html = values.html_content;
+  const text = values.text_content;
   const save = async () => {
-    const data = { ...form.getValues(), contact_lists: selected, template };
+    const data = {
+      ...form.getValues(),
+      contact_lists: selected,
+      template,
+      excluded_emails: exclusions
+        .split(/[\n,]+/)
+        .map((email) => email.trim())
+        .filter(Boolean),
+    };
     const campaign = draft
       ? await campaignsApi.update(draft, data)
       : await campaignsApi.create(data);
@@ -350,6 +360,20 @@ export function CampaignWizard() {
                         }
                       />
                     )}
+                    <TextField
+                      label="Exclude email addresses (optional)"
+                      helperText="Enter one address per line or separate addresses with commas. Exclusions apply to this campaign."
+                      multiline
+                      minRows={2}
+                      value={exclusions}
+                      onChange={(event) => {
+                        setExclusions(event.target.value);
+                        setAudienceDirty(true);
+                        setReport(undefined);
+                      }}
+                      fullWidth
+                      sx={{ mt: 2 }}
+                    />
                     <Typography
                       variant="body2"
                       color="text.secondary"
@@ -367,13 +391,35 @@ export function CampaignWizard() {
                       label="Choose template (optional)"
                       value={template || ""}
                       onChange={(e) => {
-                        setTemplate(
-                          e.target.value ? Number(e.target.value) : null,
+                        const id = e.target.value
+                          ? Number(e.target.value)
+                          : null;
+                        const selectedTemplate = templates.data?.find(
+                          (item) => item.id === id,
                         );
+                        setTemplate(id);
+                        if (selectedTemplate) {
+                          for (const field of [
+                            "subject",
+                            "html_content",
+                            "text_content",
+                          ] as const) {
+                            if (!form.getValues(field)) {
+                              form.setValue(field, selectedTemplate[field], {
+                                shouldDirty: true,
+                              });
+                            }
+                          }
+                        }
                         setAudienceDirty(true);
                       }}
                     >
                       <MenuItem value="">No template</MenuItem>
+                      {template && !chosenTemplate && (
+                        <MenuItem value={template} disabled>
+                          Template unavailable (draft copy retained)
+                        </MenuItem>
+                      )}
                       {templates.data?.map((t) => (
                         <MenuItem key={t.id} value={t.id}>
                           {t.name}
@@ -381,25 +427,31 @@ export function CampaignWizard() {
                       ))}
                     </TextField>
                     <Alert severity="info">
-                      Your campaign content takes priority. Blank fields use the
-                      selected template when the campaign is submitted.
+                      Selecting a template copies it into blank fields in this
+                      draft. Use the button below to replace the message with
+                      the saved template.
                     </Alert>
                     <Field name="subject" label="Subject" required />
-                    <EmailDesignerField
-                      fallbackHtml={chosenTemplate?.html_content}
-                      fallbackText={chosenTemplate?.text_content}
-                    />
+                    <EmailDesignerField />
                     {chosenTemplate &&
                       (values.html_content || values.text_content) && (
                         <MuiButton
                           variant="text"
                           onClick={() => {
-                            form.setValue("html_content", "", {
-                              shouldDirty: true,
-                            });
-                            form.setValue("text_content", "", {
-                              shouldDirty: true,
-                            });
+                            form.setValue(
+                              "html_content",
+                              chosenTemplate.html_content,
+                              {
+                                shouldDirty: true,
+                              },
+                            );
+                            form.setValue(
+                              "text_content",
+                              chosenTemplate.text_content,
+                              {
+                                shouldDirty: true,
+                              },
+                            );
                           }}
                         >
                           Use saved template content
@@ -522,6 +574,20 @@ export function CampaignWizard() {
                         sx={{ mt: 2 }}
                       />
                     )}
+                    <TextField
+                      label="Exclude email addresses (optional)"
+                      helperText="Enter one address per line or separate addresses with commas. Exclusions apply to this campaign."
+                      multiline
+                      minRows={2}
+                      value={exclusions}
+                      onChange={(event) => {
+                        setExclusions(event.target.value);
+                        setAudienceDirty(true);
+                        setReport(undefined);
+                      }}
+                      fullWidth
+                      sx={{ mt: 2 }}
+                    />
                     <Typography
                       variant="body2"
                       color="text.secondary"

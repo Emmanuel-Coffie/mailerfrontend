@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import {
   Alert,
   Button as MuiButton,
@@ -19,6 +19,7 @@ import { useResource } from "../hooks";
 import { ErrorNotice, PageHeading, Summary, useNotice } from "../components/ui";
 
 export function ImportContacts() {
+  const canManage = useOutletContext<boolean | undefined>();
   const [file, setFile] = useState<File>();
   const [list, setList] = useState("");
   const [groupBy, setGroupBy] = useState("auto");
@@ -77,6 +78,14 @@ export function ImportContacts() {
     }
     setFile(value);
   };
+  if (canManage === false) {
+    return (
+      <Alert severity="info">
+        Only audience managers can import shared contacts.
+      </Alert>
+    );
+  }
+
   return (
     <>
       <PageHeading
