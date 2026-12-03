@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { routes } from "../App";
 import { session, normalizeError } from "../api/client";
+import { teamApi } from "../api/team";
 import { workspacesApi } from "../api/workspaces";
 import { authApi } from "../api/auth";
 import { dashboardApi } from "../api/dashboard";
@@ -290,5 +291,68 @@ describe("public unsubscribe", () => {
     expect(
       await screen.findByRole("button", { name: "Try again" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("team onboarding", () => {
+  it("shows the admin navigation and creates an invitation without choosing a password", async () => {
+    vi.mocked(workspacesApi.get).mockResolvedValue({
+      can_switch: true,
+      can_manage_audience: true,
+      users: [],
+    });
+    vi.spyOn(teamApi, "list").mockResolvedValue([]);
+    const create = vi.spyOn(teamApi, "create").mockResolvedValue({
+      invitation_url: "https://mailer.example/invite#secret",
+      expires_at: "2026-12-05T00:00:00Z",
+    });
+    mount("/team/users");
+    const user = userEvent.setup();
+    expect(
+      await screen.findByRole("link", { name: "Users" }),
+    ).toBeInTheDocument();
+    await user.click(
+      await screen.findByRole("button", { name: "Invite user" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText(/Username/), "teammate");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Create invitation" }),
+    );
+    expect(
+      await screen.findByDisplayValue("https://mailer.example/invite#secret"),
+    ).toBeInTheDocument();
+    expect(create).toHaveBeenCalledWith({
+      username: "teammate",
+      email: "",
+      role: "campaign_user",
+    });
+  });
+
+  it("matches passwords and redeems the invitation fragment", async () => {
+    const token = "T".repeat(43);
+    const accept = vi
+      .spyOn(teamApi, "accept")
+      .mockResolvedValue({} as Awaited<ReturnType<typeof teamApi.accept>>);
+    mount("/invite#" + token, false);
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByLabelText(/New password/),
+      "Strong test passphrase",
+    );
+    const confirm = screen.getByLabelText(/Confirm password/);
+    await user.type(confirm, "wrong");
+    await user.click(screen.getByRole("button", { name: "Activate account" }));
+    expect(
+      await screen.findByText("The passwords must match."),
+    ).toBeInTheDocument();
+    expect(accept).not.toHaveBeenCalled();
+    await user.clear(confirm);
+    await user.type(confirm, "Strong test passphrase");
+    await user.click(screen.getByRole("button", { name: "Activate account" }));
+    expect(
+      await screen.findByText(/Your account is active/),
+    ).toBeInTheDocument();
+    expect(accept).toHaveBeenCalledWith(token, "Strong test passphrase");
   });
 });

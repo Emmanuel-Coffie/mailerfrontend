@@ -70,6 +70,14 @@ const Analytics = lazy(() =>
 const Settings = lazy(() =>
   import("./pages/Settings").then((module) => ({ default: module.Settings })),
 );
+const Team = lazy(() =>
+  import("./pages/Team").then((module) => ({ default: module.Team })),
+);
+const AcceptInvite = lazy(() =>
+  import("./pages/AcceptInvite").then((module) => ({
+    default: module.AcceptInvite,
+  })),
+);
 const Unsubscribe = lazy(() =>
   import("./pages/Unsubscribe").then((module) => ({
     default: module.Unsubscribe,
@@ -133,6 +141,7 @@ export const routes = [
       { path: "/login", element: <Login /> },
       { path: "/landing", element: <Navigate to="/" replace /> },
       { path: "/unsubscribe/:token", element: <Unsubscribe /> },
+      { path: "/invite", element: <AcceptInvite /> },
       {
         element: <ProtectedRoute />,
         children: [
@@ -157,6 +166,7 @@ export const routes = [
               { path: "/campaigns/:id", element: <CampaignDetail /> },
               { path: "/campaigns/:id/analytics", element: <Analytics /> },
               { path: "/settings", element: <Settings /> },
+              { path: "/team/users", element: <Team /> },
               { path: "*", element: <NotFound /> },
             ],
           },

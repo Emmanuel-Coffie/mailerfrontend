@@ -23,6 +23,7 @@ import PeopleOutline from "@mui/icons-material/PeopleOutline";
 import FolderOutlined from "@mui/icons-material/FolderOutlined";
 import ArticleOutlined from "@mui/icons-material/ArticleOutlined";
 import SendOutlined from "@mui/icons-material/SendOutlined";
+import GroupOutlined from "@mui/icons-material/GroupOutlined";
 import SettingsOutlined from "@mui/icons-material/SettingsOutlined";
 import MenuOutlined from "@mui/icons-material/MenuOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
@@ -750,7 +751,16 @@ export function Layout() {
   const [workspace, setWorkspace] = useState("mine");
   const workspaceOptions = useResource(workspacesApi.get, username);
 
-  const allItems = navigationSections.flatMap((section) => section.items);
+  const visibleSections = workspaceOptions.data?.can_switch
+    ? [
+        ...navigationSections,
+        {
+          title: "Team",
+          items: [{ name: "Users", path: "/team/users", Icon: GroupOutlined }],
+        },
+      ]
+    : navigationSections;
+  const allItems = visibleSections.flatMap((section) => section.items);
   const current =
     allItems.find((item) =>
       item.path === "/dashboard"
@@ -821,7 +831,7 @@ export function Layout() {
 
   const renderNavigation = (mobile = false) => (
     <nav className="gh-sidebar-nav" aria-label="Main navigation">
-      {navigationSections.map((section, sectionIndex) => (
+      {visibleSections.map((section, sectionIndex) => (
         <div className="gh-sidebar-section" key={section.title}>
           {!mobile && collapsed ? (
             sectionIndex > 0 ? (
