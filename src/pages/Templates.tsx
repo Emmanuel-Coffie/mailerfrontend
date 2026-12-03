@@ -37,6 +37,7 @@ import {
 import {
   starterDesign,
   starterInfo,
+  typographyStarters,
   renderEmail,
   designText,
 } from "../email/design";
@@ -75,6 +76,7 @@ export function Templates() {
       </div>
       <StarterGallery
         compact
+        featured={typographyStarters}
         onChoose={(starter) => navigate(`/templates/create?starter=${starter}`)}
       />
       <div className="template-intro">

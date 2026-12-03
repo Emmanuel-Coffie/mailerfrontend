@@ -13,6 +13,7 @@ test("visual template saves, reopens and supplies campaign content without new A
 }) => {
   await login(page);
   await page.goto("/templates");
+  await page.getByRole("button", { name: "See all templates" }).click();
   await page.getByRole("button", { name: /A thoughtful introduction/ }).click();
   await page.getByLabel("Template name").fill("Partner introduction");
   await page.getByLabel("Subject", { exact: false }).fill("A personal hello");
@@ -185,4 +186,58 @@ test("mobile section editing, keyboard selection and final viewport captures", a
       fullPage: true,
     });
   }
+});
+
+test("typography starters and heading controls render on desktop and mobile", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/templates");
+  for (const name of [
+    /The editorial update/,
+    /Executive brief/,
+    /A letter to your client/,
+  ]) {
+    await expect(page.getByRole("button", { name })).toBeVisible();
+  }
+  await expect(
+    page
+      .frameLocator('iframe[title="Executive brief sample"]')
+      .getByRole("heading", { name: "The executive brief" }),
+  ).toBeVisible();
+  await page.screenshot({ path: ".impeccable/review/typography-desktop.png" });
+  await page.getByRole("button", { name: /The editorial update/ }).click();
+  const heading = page
+    .getByRole("button", { name: "Edit heading section 2" })
+    .locator("strong");
+  await expect(heading).toHaveCSS("font-family", /Palatino/);
+  await page.getByLabel("Heading font").click();
+  await page.getByRole("option", { name: "Times New Roman" }).click();
+  await expect(heading).toHaveCSS("font-family", /Times New Roman/);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.route(
+    "https://raw.githubusercontent.com/**/public/brand-logo.jpg",
+    (route) =>
+      route.fulfill({
+        path: "public/brand-logo.jpg",
+        contentType: "image/jpeg",
+      }),
+  );
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Load external images" }).click();
+  const frame = page.frameLocator('iframe[title="Email content preview"]');
+  await expect
+    .poll(() =>
+      frame
+        .locator("img")
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(frame.getByRole("heading", { name: /News from/ })).toBeVisible();
+  await expect(frame.getByRole("heading", { name: /News from/ })).toHaveCSS(
+    "font-family",
+    /Times New Roman/,
+  );
+  await page.locator(".studio-preview").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: ".impeccable/review/typography-mobile.png" });
 });

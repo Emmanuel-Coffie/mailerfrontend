@@ -67,3 +67,19 @@ describe("visual email persistence and safety", () => {
     expect(readDesign(html)).toBeNull();
   });
 });
+
+it("keeps typography editable and embeds inbox fallbacks", () => {
+  const styles = [
+    ["editorial-update", "Palatino Linotype", "Palatino,Georgia,serif"],
+    ["executive-brief", "Trebuchet MS", "Arial,sans-serif"],
+    ["client-letter", "Times New Roman", "Times,serif"],
+  ] as const;
+  for (const [id, heading, fallback] of styles) {
+    const design = starterDesign(id);
+    const html = renderEmail(design);
+    expect(readDesign(html)).toEqual(design);
+    expect(design.headingFont).toBe(heading);
+    expect(html).toContain(fallback);
+    expect(html).toContain("{{unsubscribe_url}}");
+  }
+});

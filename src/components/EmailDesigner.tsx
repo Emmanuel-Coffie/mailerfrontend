@@ -25,6 +25,10 @@ import {
   emptyDesign,
   newBlock,
   readDesign,
+  emailFonts,
+  fontFamily,
+  headingWeight,
+  type EmailFont,
   renderEmail,
   safeUrl,
   starterDesign,
@@ -38,12 +42,13 @@ import { ConfirmDialog, EmailPreview } from "./ui";
 export function StarterGallery({
   onChoose,
   compact = false,
+  featured = ["outreach", "editorial-update", "update"],
 }: {
   onChoose: (id: string) => void;
   compact?: boolean;
+  featured?: readonly string[];
 }) {
   const [showAll, setShowAll] = useState(false);
-  const featured = ["outreach", "proposal", "update"];
   const starters =
     compact && !showAll
       ? featured.flatMap((id) => starterInfo.filter((item) => item.id === id))
@@ -140,7 +145,19 @@ function BlockContent({
     case "heading":
       return (
         <strong
-          style={{ ...style, display: "block", fontSize: 32, lineHeight: 1.2 }}
+          style={{
+            ...style,
+            display: "block",
+            fontFamily: design.headingFont
+              ? fontFamily(design.headingFont)
+              : undefined,
+            fontSize: design.headingFont ? "clamp(28px, 4vw, 46px)" : 32,
+            fontWeight: design.headingFont
+              ? headingWeight(design.headingFont)
+              : undefined,
+            lineHeight: design.headingFont ? 1.1 : 1.2,
+            letterSpacing: design.headingFont ? "-0.025em" : undefined,
+          }}
         >
           {block.text}
         </strong>
@@ -463,7 +480,7 @@ export function EmailDesigner({
               />
               <TextField
                 select
-                label="Email font"
+                label="Body font"
                 value={design.font}
                 onChange={(e) =>
                   commit({
@@ -472,9 +489,40 @@ export function EmailDesigner({
                   })
                 }
               >
-                {["Arial", "Georgia", "Verdana"].map((f) => (
-                  <MenuItem key={f} value={f}>
+                {(Object.keys(emailFonts) as EmailFont[]).map((f) => (
+                  <MenuItem
+                    key={f}
+                    value={f}
+                    sx={{ fontFamily: fontFamily(f) }}
+                  >
                     {f}
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                select
+                label="Heading font"
+                value={design.headingFont || ""}
+                onChange={(event) =>
+                  commit({
+                    ...design,
+                    headingFont: (event.target.value || undefined) as
+                      EmailFont | undefined,
+                  })
+                }
+                slotProps={{
+                  inputLabel: { shrink: true },
+                  select: { displayEmpty: true },
+                }}
+              >
+                <MenuItem value="">Match body</MenuItem>
+                {(Object.keys(emailFonts) as EmailFont[]).map((font) => (
+                  <MenuItem
+                    key={font}
+                    value={font}
+                    sx={{ fontFamily: fontFamily(font) }}
+                  >
+                    {font}
                   </MenuItem>
                 ))}
               </TextField>
@@ -504,7 +552,7 @@ export function EmailDesigner({
                 className={`email-paper ${mobile ? "is-mobile" : ""}`}
                 style={{
                   background: design.surface,
-                  fontFamily: `${design.font},sans-serif`,
+                  fontFamily: fontFamily(design.font),
                 }}
               >
                 {!design.blocks.length && (

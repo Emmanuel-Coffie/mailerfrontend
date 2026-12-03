@@ -20,12 +20,29 @@ export interface EmailBlock {
   background: string;
   align: "left" | "center" | "right";
 }
+export const emailFonts = {
+  Arial: "Arial,sans-serif",
+  Georgia: "Georgia,Times,serif",
+  Verdana: "Verdana,sans-serif",
+  "Trebuchet MS": "'Trebuchet MS',Arial,sans-serif",
+  Tahoma: "Tahoma,Arial,sans-serif",
+  "Palatino Linotype": "'Palatino Linotype',Palatino,Georgia,serif",
+  "Times New Roman": "'Times New Roman',Times,serif",
+} as const;
+export type EmailFont = keyof typeof emailFonts;
+export const fontFamily = (font: EmailFont) => emailFonts[font];
+export const headingWeight = (font: EmailFont) =>
+  ["Georgia", "Palatino Linotype", "Times New Roman"].includes(font)
+    ? 400
+    : 700;
+
 export interface EmailDesign {
   version: 1;
   background: string;
   surface: string;
   accent: string;
-  font: "Arial" | "Georgia" | "Verdana";
+  font: EmailFont;
+  headingFont?: EmailFont;
   blocks: EmailBlock[];
 }
 export const blockLabels: Record<BlockKind, string> = {
@@ -138,7 +155,38 @@ export const starterInfo = [
     tone: "#efeadf",
     label: "Service overview",
   },
+  {
+    id: "editorial-update",
+    name: "The editorial update",
+    description:
+      "Palatino headlines and a quiet, warm palette for business updates.",
+    tone: "#f0e8da",
+    label: "Newsletter",
+  },
+  {
+    id: "executive-brief",
+    name: "Executive brief",
+    description:
+      "Strong Trebuchet headlines for decisions, progress, and next steps.",
+    tone: "#e1e8ec",
+    label: "Company update",
+  },
+  {
+    id: "client-letter",
+    name: "A letter to your client",
+    description:
+      "Classic serif headings and open spacing for a personal follow-up.",
+    tone: "#e8eee7",
+    label: "Client letter",
+  },
 ] as const;
+
+export const typographyStarters = [
+  "editorial-update",
+  "executive-brief",
+  "client-letter",
+] as const;
+
 export function brandLogoUrl(): string {
   const configured = import.meta.env.VITE_BRAND_LOGO_URL;
   if (configured && safeUrl(configured, true)) return configured;
@@ -152,6 +200,98 @@ export function starterDesign(id: string): EmailDesign {
     ...newBlock(kind),
     ...patch,
   });
+  if (
+    id === "editorial-update" ||
+    id === "executive-brief" ||
+    id === "client-letter"
+  ) {
+    const logo = add("image", {
+      text: "GreenHaul Solutions",
+      url: brandLogoUrl(),
+      width: 48,
+    });
+    const footer = add("footer");
+    if (id === "editorial-update") {
+      return {
+        ...d,
+        headingFont: "Palatino Linotype",
+        background: "#f0e8da",
+        accent: "#665038",
+        blocks: [
+          logo,
+          add("heading", {
+            text: "News from\nGreenHaul",
+            color: "#513c29",
+            background: "#faf4e9",
+          }),
+          add("text", {
+            text: "Hi {{first_name}},\n\nHere’s what our team has been working on and what it means for your business.",
+          }),
+          add("divider"),
+          add("columns", {
+            text: "What changed\nShare the update most relevant to your readers.",
+            secondary:
+              "What’s next\nExplain what clients can expect in the coming weeks.",
+          }),
+          add("text", {
+            text: "If you’d like more detail about any of these changes, reply and we’ll be happy to help.",
+          }),
+          footer,
+        ],
+      };
+    }
+    if (id === "executive-brief") {
+      return {
+        ...d,
+        font: "Tahoma",
+        headingFont: "Trebuchet MS",
+        background: "#e1e8ec",
+        accent: "#213b4d",
+        blocks: [
+          logo,
+          add("heading", {
+            text: "The executive brief",
+            color: "#ffffff",
+            background: "#213b4d",
+          }),
+          add("text", {
+            text: "Hi {{first_name}},\n\nHere’s a short summary of where things stand at {{company}} and the decisions ahead.",
+          }),
+          add("columns", {
+            text: "Progress\nSummarize what’s finished and why it matters.",
+            secondary:
+              "Decision needed\nName the decision, who owns it, and when it’s due.",
+            background: "#edf2f4",
+          }),
+          add("text", {
+            text: "Please reply with any questions before our next discussion.",
+          }),
+          add("divider"),
+          footer,
+        ],
+      };
+    }
+    return {
+      ...d,
+      headingFont: "Times New Roman",
+      background: "#e8eee7",
+      accent: "#365943",
+      blocks: [
+        add("image", { ...logo, align: "center" }),
+        add("heading", {
+          text: "A note for {{company}}",
+          color: "#2a4836",
+          align: "center",
+          background: "#f4f6ee",
+        }),
+        add("text", {
+          text: "Dear {{first_name}},\n\nThank you for sharing your priorities with us. We appreciated the chance to hear what your team is working toward.\n\nI’d welcome your thoughts on the next steps we discussed. Please reply when you have a moment.",
+        }),
+        add("divider"),
+        footer,
+      ],
+    };
+  }
   const themes: Record<
     string,
     { accent: string; bg: string; heading: string; body: string; cta: string }
@@ -394,12 +534,21 @@ export function blockHtml(block: EmailBlock, design: EmailDesign): string {
   const align = ["left", "center", "right"].includes(block.align)
     ? block.align
     : "left";
-  const style = `padding:20px 32px;text-align:${align};color:${safeColor(block.color, "#203d3c")};background-color:${safeColor(block.background)};font-family:${design.font},sans-serif;word-break:break-word;`;
+  // Keep the original Georgia stack for previously saved v1 designs.
+  const bodyFont =
+    design.font === "Georgia" && !design.headingFont
+      ? "Georgia,sans-serif"
+      : fontFamily(design.font);
+  const style = `padding:20px 32px;text-align:${align};color:${safeColor(block.color, "#203d3c")};background-color:${safeColor(block.background)};font-family:${bodyFont};word-break:break-word;`;
   let content = "";
   switch (block.kind) {
-    case "heading":
-      content = `<h1 class="email-heading" style="margin:0;font-size:36px;line-height:1.2;font-weight:700;">${lines(block.text)}</h1>`;
+    case "heading": {
+      const typography = design.headingFont
+        ? `font-family:${fontFamily(design.headingFont)};font-size:46px;line-height:1.1;font-weight:${headingWeight(design.headingFont)};letter-spacing:-0.025em;`
+        : "font-size:36px;line-height:1.2;font-weight:700;";
+      content = `<h1 class="email-heading" style="margin:0;${typography}">${lines(block.text)}</h1>`;
       break;
+    }
     case "text":
       content = `<p style="margin:0;font-size:16px;line-height:1.8;">${lines(block.text)}</p>`;
       break;
@@ -476,7 +625,8 @@ export function readDesign(html: string): EmailDesign | null {
       d.version !== 1 ||
       !Array.isArray(d.blocks) ||
       d.blocks.length > 100 ||
-      !["Arial", "Georgia", "Verdana"].includes(d.font)
+      !Object.hasOwn(emailFonts, d.font) ||
+      (d.headingFont !== undefined && !Object.hasOwn(emailFonts, d.headingFont))
     )
       return null;
     if (
