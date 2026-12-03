@@ -117,6 +117,27 @@ export const starterInfo = [
     tone: "#dbe7ee",
     label: "Welcome",
   },
+  {
+    id: "proposal",
+    name: "Project proposal",
+    description: "Outline the scope, expected outcome, and next decision.",
+    tone: "#e3e8dc",
+    label: "Proposal",
+  },
+  {
+    id: "follow-up",
+    name: "A clear follow-up",
+    description: "Recap the conversation and make the next step easy.",
+    tone: "#dfe8ec",
+    label: "Follow-up",
+  },
+  {
+    id: "service-brief",
+    name: "Service overview",
+    description: "Explain the service, who it helps, and how to get started.",
+    tone: "#efeadf",
+    label: "Service overview",
+  },
 ] as const;
 export function brandLogoUrl(): string {
   const configured = import.meta.env.VITE_BRAND_LOGO_URL;
@@ -178,8 +199,93 @@ export function starterDesign(id: string): EmailDesign {
       cta: "Get started",
     },
   };
+  if (id === "proposal" || id === "follow-up" || id === "service-brief") {
+    const logo = add("image", {
+      text: "GreenHaul Solutions",
+      url: brandLogoUrl(),
+      width: 48,
+    });
+    const footer = add("footer");
+    if (id === "proposal") {
+      d.accent = "#254c41";
+      d.background = "#e3e8dc";
+      d.font = "Georgia";
+      d.blocks = [
+        logo,
+        add("heading", {
+          text: "Project proposal\nfor {{company}}",
+          background: "#254c41",
+          color: "#ffffff",
+        }),
+        add("text", {
+          text: "Hi {{first_name}},\n\nThank you for sharing what your team is working toward. Here is a proposed scope for our work together.",
+        }),
+        add("columns", {
+          text: "Scope\nSummarize the work and what it includes.",
+          secondary:
+            "Outcome\nDescribe what your team should be able to do when the work is complete.",
+          background: "#edf1e8",
+        }),
+        add("text", {
+          text: "Next step\nPlease reply with any questions or changes you’d like us to make.",
+        }),
+        add("divider"),
+        footer,
+      ];
+    } else if (id === "follow-up") {
+      d.accent = "#284e65";
+      d.background = "#dfe8ec";
+      d.blocks = [
+        logo,
+        add("heading", {
+          text: "Following up on our conversation",
+          color: d.accent,
+        }),
+        add("text", {
+          text: "Hi {{first_name}},\n\nThank you for making time to speak with us. It was helpful to hear what matters most to your team at {{company}}.",
+        }),
+        add("text", {
+          text: "What we agreed\nSummarize the agreed action, who owns it, and when it’s due.",
+          background: "#edf2f5",
+        }),
+        add("text", {
+          text: "Please reply if we missed anything. We’re happy to adjust the next steps.",
+        }),
+        add("divider"),
+        footer,
+      ];
+    } else {
+      d.accent = "#59482c";
+      d.background = "#efeadf";
+      d.blocks = [
+        logo,
+        add("heading", {
+          text: "A closer look at our services",
+          background: "#f6f1e6",
+          color: d.accent,
+        }),
+        add("text", {
+          text: "Hi {{first_name}},\n\nHere’s a quick overview of what our team can support and where to start.",
+        }),
+        add("divider"),
+        add("columns", {
+          text: "What we handle\nDescribe the service and when it’s a good fit.",
+          secondary:
+            "What to expect\nExplain the first step and what the team will need from the client.",
+          background: "#f6f1e6",
+        }),
+        add("text", {
+          text: "Reply with a little about what your team needs, and we’ll suggest a starting point.",
+        }),
+        add("divider"),
+        footer,
+      ];
+    }
+    return d;
+  }
   const t = themes[id] || themes.newsletter;
   d.accent = t.accent;
+  d.background = t.bg;
   d.blocks = [
     ...(brandLogoUrl()
       ? [

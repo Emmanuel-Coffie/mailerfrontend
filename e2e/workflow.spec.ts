@@ -21,6 +21,11 @@ test("complete browser workflow against Django with mocked provider", async ({
     page.getByRole("heading", { name: "Dashboard", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Your first campaign starts here")).toBeVisible();
+  await page.goto("/settings");
+  await page.getByLabel("Default sender name").fill("Ama Asare");
+  await page.getByLabel("Email signature").fill("Ama Asare\nClient Services");
+  await page.getByRole("button", { name: "Save sender settings" }).click();
+  await expect(page.getByText("Sender settings saved")).toBeVisible();
   await page.getByRole("link", { name: "Contacts", exact: true }).click();
   await page
     .getByRole("button", { name: "Add contact", exact: true })
@@ -38,16 +43,16 @@ test("complete browser workflow against Django with mocked provider", async ({
   await expect(
     page.getByRole("cell", { name: "ada@example.com", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Import spreadsheet", exact: true }).click();
   await page
-    .getByLabel("Spreadsheet file")
-    .setInputFiles({
-      name: "audience.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from(
-        "email,first_name\nsam@example.com,Sam\nsam@example.com,Duplicate\ninvalid,Invalid\n",
-      ),
-    });
+    .getByRole("link", { name: "Import spreadsheet", exact: true })
+    .click();
+  await page.getByLabel("Spreadsheet file").setInputFiles({
+    name: "audience.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "email,first_name\nsam@example.com,Sam\nsam@example.com,Duplicate\ninvalid,Invalid\n",
+    ),
+  });
   await page
     .getByRole("button", { name: "Import 1 contacts", exact: true })
     .click();
@@ -101,18 +106,35 @@ test("complete browser workflow against Django with mocked provider", async ({
     .click();
   await page.getByLabel("Campaign name").fill("Welcome campaign");
   await page.getByLabel(/^Subject/).fill("Hello {{first_name}}");
-  await page.getByRole("button", { name: "Save & continue" }).click();
-  await page.getByRole("checkbox", { name: /Customers/ }).check();
-  await page.getByRole("button", { name: "Save & continue" }).click();
   await page.getByLabel("Choose template (optional)").click();
   await page
     .getByRole("option", { name: "Personal introduction", exact: true })
     .click();
-  await page.getByLabel("Campaign attachment").setInputFiles({ name: "proposal.txt", mimeType: "text/plain", buffer: Buffer.from("Proposal attachment test") });
+  await page.getByText("Attachments", { exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save draft to attach files" })
+    .click();
+  const attachment = page.getByLabel("Campaign attachment");
+  await attachment.waitFor({ state: "attached" });
+  if (
+    await page
+      .locator("details:not([open])")
+      .getByText("Attachments", { exact: true })
+      .count()
+  )
+    await page.getByText("Attachments", { exact: true }).click();
+  await attachment.setInputFiles({
+    name: "proposal.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Proposal attachment test"),
+  });
   await expect(page.getByText("proposal.txt", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Save & continue" }).click();
-  await page.getByLabel("From email").fill("sender@example.com");
+  await page.getByRole("checkbox", { name: /Customers/ }).check();
   await page.getByRole("button", { name: "Save & continue" }).click();
+  await page.getByText("Sender settings", { exact: true }).click();
+  await page.getByLabel("From email").fill("sender@example.com");
+  await page.getByText("Send a test", { exact: true }).click();
   await page.getByLabel("Test email address").fill("test@example.com");
   await page
     .getByRole("button", { name: "Send test email", exact: true })
@@ -120,12 +142,9 @@ test("complete browser workflow against Django with mocked provider", async ({
   await expect(
     page.getByText("Test email accepted for delivery."),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Save & continue" }).click();
-  // Exercise native scheduling selection without committing a schedule here.
   await page.getByLabel("Schedule for later").check();
   await expect(page.getByLabel("Send date and time")).toBeVisible();
   await page.getByLabel("Send immediately after review").check();
-  await page.getByRole("button", { name: "Save & continue" }).click();
   await page
     .getByRole("button", { name: "Send campaign", exact: true })
     .click();
@@ -151,10 +170,19 @@ test("complete browser workflow against Django with mocked provider", async ({
   });
   const deliveries = JSON.parse(
     readFileSync("test-results/sent-emails.json", "utf8"),
-  ) as { id: string; payload: { html: string; to: string[] } }[];
+  ) as {
+    id: string;
+    payload: { html: string; to: string[]; from: string; text: string };
+  }[];
   const delivery = deliveries.find(
     (entry) => entry.payload.to[0] === "ada@example.com",
   )!;
+  expect(delivery.payload.from).toContain("Ama Asare");
+  expect(delivery.payload.text).toContain("Ama Asare\nClient Services");
+  expect(
+    deliveries.find((entry) => entry.payload.to[0] === "test@example.com")
+      ?.payload.text,
+  ).toContain("Ama Asare\nClient Services");
   const token = delivery.payload.html.match(/unsubscribe\/([^/]+)\//)![1];
   // Signed provider webhook, through the real public API.
   const svixId = "browser-event-1",
@@ -200,23 +228,19 @@ test("complete browser workflow against Django with mocked provider", async ({
     .click();
   await page.getByLabel("Campaign name").fill("Follow up");
   await page.getByLabel(/^Subject/).fill("News");
+  await page.getByLabel("Plain text message").fill("Follow up message");
   await page.getByRole("button", { name: "Save & continue" }).click();
   await page.getByRole("checkbox", { name: /Customers/ }).check();
   await page.getByRole("button", { name: "Save & continue" }).click();
   await expect(
     page.getByText("Eligible recipients").locator(".."),
   ).toContainText("1");
-  await page.getByLabel("Plain text content").fill("Follow up message");
-  await page.getByRole("button", { name: "Save & continue" }).click();
-  await page.getByRole("button", { name: "Save & continue" }).click();
-  await page.getByRole("button", { name: "Save & continue" }).click();
   await page.getByLabel("Schedule for later").check();
   const future = new Date(Date.now() + 86400000);
   const local = new Date(future.getTime() - future.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
   await page.getByLabel("Send date and time").fill(local);
-  await page.getByRole("button", { name: "Save & continue" }).click();
   await page
     .getByRole("button", { name: "Schedule campaign", exact: true })
     .click();

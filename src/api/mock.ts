@@ -1258,6 +1258,20 @@ export async function mockAdapter(
   }
 
   // 8. Settings
+  if (url === "/api/email/settings/sender/") {
+    const key = "mailflow_mock_sender_" + (config.params?.workspace || "mine");
+    if (method === "get") {
+      const saved = localStorage.getItem(key);
+      return createSuccessResponse(
+        config,
+        saved ? JSON.parse(saved) : { from_name: "", signature: "" },
+      );
+    }
+    if (method === "put") {
+      localStorage.setItem(key, JSON.stringify(body));
+      return createSuccessResponse(config, body);
+    }
+  }
   if (url === "/api/email/settings/status/" && method === "get") {
     return createSuccessResponse(config, db.settings);
   }

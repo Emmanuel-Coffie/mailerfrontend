@@ -37,47 +37,67 @@ import { ConfirmDialog, EmailPreview } from "./ui";
 
 export function StarterGallery({
   onChoose,
+  compact = false,
 }: {
   onChoose: (id: string) => void;
+  compact?: boolean;
 }) {
+  const [showAll, setShowAll] = useState(false);
+  const featured = ["outreach", "proposal", "update"];
+  const starters =
+    compact && !showAll
+      ? featured.flatMap((id) => starterInfo.filter((item) => item.id === id))
+      : starterInfo;
   return (
-    <div className="starter-gallery">
-      {starterInfo.map((item) => (
-        <button
-          type="button"
-          className="starter-card"
-          key={item.id}
-          onClick={() => onChoose(item.id)}
-        >
-          <div
-            className={`starter-art starter-${item.id}`}
-            style={{ background: item.tone }}
-            aria-hidden="true"
+    <>
+      <div className="starter-gallery">
+        {starters.map((item) => (
+          <button
+            type="button"
+            className="starter-card"
+            key={item.id}
+            onClick={() => onChoose(item.id)}
           >
-            <iframe
-              title={`${item.name} sample`}
-              tabIndex={-1}
-              sandbox=""
-              className="starter-live-preview"
-              srcDoc={renderEmail(starterDesign(item.id), false)
-                .replaceAll(
-                  brandLogoUrl(),
-                  new URL("/brand-logo.jpg", window.location.origin).href,
-                )
-                .replace(
-                  "<head>",
-                  `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${window.location.origin}">`,
-                )}
-            />
-          </div>
-          <div className="starter-caption">
-            <span>{item.label}</span>
-            <strong>{item.name}</strong>
-            <small>{item.description}</small>
-          </div>
-        </button>
-      ))}
-    </div>
+            <div
+              className={`starter-art starter-${item.id}`}
+              style={{ background: item.tone }}
+              aria-hidden="true"
+            >
+              <iframe
+                title={`${item.name} sample`}
+                tabIndex={-1}
+                sandbox=""
+                className="starter-live-preview"
+                srcDoc={renderEmail(starterDesign(item.id), false)
+                  .replaceAll(
+                    brandLogoUrl(),
+                    new URL("/brand-logo.jpg", window.location.origin).href,
+                  )
+                  .replace(
+                    "<head>",
+                    `<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src ${window.location.origin}">`,
+                  )}
+              />
+            </div>
+            <div className="starter-caption">
+              <span>{item.label}</span>
+              <strong>{item.name}</strong>
+              <small>{item.description}</small>
+            </div>
+          </button>
+        ))}
+      </div>
+      {compact && (
+        <Button
+          type="button"
+          variant="text"
+          onClick={() => setShowAll(!showAll)}
+          aria-expanded={showAll}
+        >
+          {showAll ? "Show featured templates" : "See all templates"}
+        </Button>
+      )}
+    </>
   );
 }
 
@@ -398,7 +418,7 @@ export function EmailDesigner({
               <p>Choose a design. Make it yours. No HTML needed.</p>
             </div>
           )}
-          <StarterGallery onChoose={choose} />
+          <StarterGallery onChoose={choose} compact />
           <Button
             type="button"
             variant="outlined"

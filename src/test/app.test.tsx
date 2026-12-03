@@ -71,6 +71,10 @@ function mount(path: string, authenticated = true) {
 }
 beforeEach(() => {
   session.clear();
+  vi.spyOn(settingsApi, "sender").mockResolvedValue({
+    from_name: "",
+    signature: "",
+  });
   vi.spyOn(workspacesApi, "get").mockResolvedValue({
     can_switch: false,
     can_manage_audience: true,

@@ -58,8 +58,7 @@ export function Templates() {
     <>
       <PageHeading
         title="Templates"
-        kicker="Design Studio"
-        description="Start with a considered design. Make it yours, then use it in your next campaign."
+        description="Customize a starter or reuse a saved template in a campaign."
         actions={
           <MuiButton
             component={Link}
@@ -72,32 +71,14 @@ export function Templates() {
       />
       <ErrorNotice error={error || state.error} retry={state.reload} />
       <div className="template-intro">
-        <div>
-          <div className="template-intro-eyebrow">
-            <span>The collection</span>
-            <span style={{ opacity: 0.5 }}>·</span>
-            <span>Six signature layouts</span>
-          </div>
-          <h2>Your next message, beautifully started.</h2>
-          <p>
-            Choose a layout for your message. Edit the words, add your links,
-            and preview it on desktop or mobile.
-          </p>
-        </div>
+        <h2>Starter templates</h2>
       </div>
       <StarterGallery
+        compact
         onChoose={(starter) => navigate(`/templates/create?starter=${starter}`)}
       />
       <div className="template-intro">
-        <div>
-          <div className="template-intro-eyebrow">
-            <span>Workspace Library</span>
-            <span style={{ opacity: 0.5 }}>·</span>
-            <span>Saved Assets</span>
-          </div>
-          <h2>Saved templates</h2>
-          <p>Your saved designs, ready for the next conversation.</p>
-        </div>
+        <h2>Saved templates</h2>
       </div>
       <section className="panel" style={{ padding: 0 }}>
         {(Boolean(query.key) ||

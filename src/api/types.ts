@@ -54,6 +54,7 @@ export interface Campaign extends EmailTemplate {
   template: number | null;
   contact_lists: number[];
   excluded_emails?: string[];
+  include_signature?: boolean;
   from_name: string;
   from_email: string;
   reply_to: string;

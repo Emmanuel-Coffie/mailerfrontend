@@ -65,6 +65,7 @@ describe("email design interactions", () => {
     const legacy = "<h1>A legacy template</h1>";
     render(<Harness initial={legacy} />);
     const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "See all templates" }));
     await user.click(screen.getByRole("button", { name: /The monthly edit/ }));
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByTestId("html").textContent).toBe(legacy);

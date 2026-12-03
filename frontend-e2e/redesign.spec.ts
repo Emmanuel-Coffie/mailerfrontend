@@ -36,9 +36,7 @@ test("visual template saves, reopens and supplies campaign content without new A
   const frame = page
     .frameLocator('iframe[title="Email content preview"]')
     .first();
-  await expect(
-    frame.getByText("A stronger connection."),
-  ).toBeVisible();
+  await expect(frame.getByText("A stronger connection.")).toBeVisible();
   await expect(
     frame.getByRole("link", { name: "Let’s connect" }),
   ).toHaveAttribute("href", "https://example.com/contact");
@@ -62,9 +60,6 @@ test("visual template saves, reopens and supplies campaign content without new A
   await page
     .getByLabel("Subject", { exact: false })
     .fill("Latest from our team");
-  await page.getByRole("button", { name: "Save & continue" }).click();
-  await page.getByRole("checkbox").first().check();
-  await page.getByRole("button", { name: "Save & continue" }).click();
   await page.getByLabel("Choose template (optional)").click();
   await page.getByRole("option", { name: "Partner introduction" }).click();
   await expect(
@@ -82,7 +77,7 @@ test("visual template saves, reopens and supplies campaign content without new A
   await page.getByLabel("Section text").fill("Just for our partners.");
   await page.getByRole("button", { name: "Save & continue" }).click();
   await expect(
-    page.getByText("Set your sender", { exact: true }),
+    page.getByRole("heading", { name: "Choose your audience" }),
   ).toBeVisible();
   const campaignDb = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("mailflow_mock_data_v1")!),

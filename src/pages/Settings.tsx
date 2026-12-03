@@ -1,5 +1,6 @@
-import { Alert, Typography } from "@mui/material";
+import { Typography } from "@mui/material";
 import { settingsApi } from "../api/settings";
+import { EditorForm } from "../components/forms";
 import { useResource } from "../hooks";
 import {
   Detail,
@@ -7,17 +8,67 @@ import {
   Loading,
   PageHeading,
   StatusChip,
+  useNotice,
 } from "../components/ui";
 export function Settings() {
   const state = useResource(settingsApi.get, "settings");
+  const sender = useResource(settingsApi.sender, "sender");
+  const notice = useNotice();
   return (
     <>
       <PageHeading
         title="Settings"
-        kicker="System Configuration"
-        description="Check your email connection, sender setup, and delivery tracking."
+        description="Set how emails from this workspace are signed."
       />
-      <ErrorNotice error={state.error} retry={state.reload} />
+      <ErrorNotice error={sender.error} retry={sender.reload} />
+      {sender.loading ? (
+        <Loading />
+      ) : (
+        sender.data && (
+          <section
+            className="panel"
+            style={{ maxWidth: 760, marginBottom: 24 }}
+          >
+            <Typography variant="h2" sx={{ mb: 2 }}>
+              Sender identity
+            </Typography>
+            <EditorForm
+              initial={{
+                from_name: sender.data.from_name,
+                signature: sender.data.signature,
+              }}
+              fields={[
+                {
+                  name: "from_name",
+                  label: "Default sender name",
+                  maxLength: 255,
+                  hint: "Recipients see this name beside the sending address.",
+                },
+                {
+                  name: "signature",
+                  label: "Email signature",
+                  multiline: true,
+                  maxLength: 2000,
+                  hint: "Add your name, role, company, and contact details. Your signature appears on new sends unless you turn it off for a campaign.",
+                },
+              ]}
+              onSave={async (values) => {
+                await settingsApi.saveSender({
+                  from_name: values.from_name,
+                  signature: values.signature,
+                });
+                notice("Sender settings saved");
+              }}
+              onDone={sender.reload}
+              submitLabel="Save sender settings"
+            />
+          </section>
+        )
+      )}
+      <ErrorNotice
+        error={state.error?.statusCode === 403 ? undefined : state.error}
+        retry={state.reload}
+      />
       {!state.data ? (
         state.loading ? (
           <Loading />
@@ -42,10 +93,6 @@ export function Settings() {
               />
             </Detail>
           ))}
-          <Alert severity="info" sx={{ mt: 3 }}>
-            Configuration is managed securely by your administrator. Security
-            credentials are kept private. These indicators show active settings.
-          </Alert>
         </section>
       )}
     </>

@@ -2699,3 +2699,15 @@ img {
 .attachment-row > div {
   min-width: 0;
 }
+
+
+@media (max-width: 600px) {
+  .starter-art {
+    height: 200px;
+    padding-top: 16px;
+  }
+
+  .starter-live-preview {
+    transform: scale(0.38);
+  }
+}
