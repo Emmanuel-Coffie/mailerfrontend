@@ -5,6 +5,7 @@ import type {
   PrepareResult,
   CampaignAnalytics,
   CampaignRecipient,
+  CampaignReply,
   PaginatedResponse,
   Query,
 } from "./types";
@@ -45,6 +46,13 @@ export const campaignsApi = {
     (
       await client.get<PaginatedResponse<CampaignRecipient>>(
         `/api/email/campaigns/${id}/recipients/`,
+        { params },
+      )
+    ).data,
+  replies: async (id: number | string, params: Query = {}) =>
+    (
+      await client.get<PaginatedResponse<CampaignReply>>(
+        `/api/email/campaigns/${id}/replies/`,
         { params },
       )
     ).data,

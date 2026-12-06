@@ -172,6 +172,7 @@ const defaultDatabase: MockDatabase = {
       opened_count: 3,
       clicked_count: 2,
       unsubscribed_count: 0,
+      replied_count: 0,
       created_at: "2026-09-15T12:00:00Z",
       updated_at: "2026-09-20T10:02:00Z",
     },
@@ -198,6 +199,8 @@ const defaultDatabase: MockDatabase = {
       error_message: "",
       first_attempt_at: "2026-09-20T10:00:30Z",
       next_attempt_at: null,
+      unsubscribed_at: null,
+      replied_at: null,
       created_at: "2026-09-20T10:00:00Z",
       updated_at: "2026-09-20T10:16:30Z",
     },
@@ -222,6 +225,8 @@ const defaultDatabase: MockDatabase = {
       error_message: "",
       first_attempt_at: "2026-09-20T10:00:30Z",
       next_attempt_at: null,
+      unsubscribed_at: null,
+      replied_at: null,
       created_at: "2026-09-20T10:00:00Z",
       updated_at: "2026-09-20T10:30:00Z",
     },
@@ -246,6 +251,8 @@ const defaultDatabase: MockDatabase = {
       error_message: "",
       first_attempt_at: "2026-09-20T10:00:30Z",
       next_attempt_at: null,
+      unsubscribed_at: null,
+      replied_at: null,
       created_at: "2026-09-20T10:00:00Z",
       updated_at: "2026-09-20T10:01:00Z",
     },
@@ -270,6 +277,8 @@ const defaultDatabase: MockDatabase = {
       error_message: "",
       first_attempt_at: "2026-09-20T10:00:30Z",
       next_attempt_at: null,
+      unsubscribed_at: null,
+      replied_at: null,
       created_at: "2026-09-20T10:00:00Z",
       updated_at: "2026-09-20T11:02:00Z",
     },
@@ -1044,6 +1053,8 @@ export async function mockAdapter(
         error_message: "",
         first_attempt_at: now,
         next_attempt_at: null,
+        unsubscribed_at: null,
+        replied_at: null,
         created_at: now,
         updated_at: now,
       };
@@ -1062,6 +1073,7 @@ export async function mockAdapter(
     campaign.bounced_count = 0;
     campaign.failed_count = 0;
     campaign.unsubscribed_count = 0;
+    campaign.replied_count = 0;
     campaign.updated_at = now;
 
     saveDatabase(db);
@@ -1118,6 +1130,7 @@ export async function mockAdapter(
     const opened = campaign.opened_count || 0;
     const clicked = campaign.clicked_count || 0;
     const unsubscribed = campaign.unsubscribed_count || 0;
+    const replied = campaign.replied_count || 0;
 
     const analytics: CampaignAnalytics = {
       total,
@@ -1128,13 +1141,23 @@ export async function mockAdapter(
       opened,
       clicked,
       unsubscribed,
+      replied,
       delivery_rate: sent > 0 ? delivered / sent : null,
       bounce_rate: sent > 0 ? bounced / sent : null,
       open_rate: delivered > 0 ? opened / delivered : null,
       click_rate: delivered > 0 ? clicked / delivered : null,
       unsubscribe_rate: delivered > 0 ? unsubscribed / delivered : null,
+      reply_rate: delivered > 0 ? replied / delivered : null,
     };
     return createSuccessResponse(config, analytics);
+  }
+
+  // Demo mode has no inbound mail, so every campaign has an empty reply list.
+  if (
+    /^\/api\/email\/campaigns\/\d+\/replies\/$/.test(url) &&
+    method === "get"
+  ) {
+    return createSuccessResponse(config, paginate([], 1));
   }
 
   const campaignRecipientsMatch = url.match(
@@ -1157,6 +1180,11 @@ export async function mockAdapter(
     }
     if (params.status) {
       filtered = filtered.filter((r) => r.status === params.status);
+    }
+    if (params.engagement) {
+      const field = `${String(params.engagement)}_at` as
+        "opened_at" | "clicked_at" | "replied_at" | "unsubscribed_at";
+      filtered = filtered.filter((r) => r[field] != null);
     }
 
     const page = Number(params.page || 1);
@@ -1248,6 +1276,7 @@ export async function mockAdapter(
         opened_count: 0,
         clicked_count: 0,
         unsubscribed_count: 0,
+        replied_count: 0,
         created_at: now,
         updated_at: now,
       };

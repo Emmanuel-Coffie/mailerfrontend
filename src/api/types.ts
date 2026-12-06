@@ -70,6 +70,7 @@ export interface Campaign extends EmailTemplate {
   opened_count: number;
   clicked_count: number;
   unsubscribed_count: number;
+  replied_count: number;
 }
 export interface CampaignRecipient extends Timestamps {
   campaign: number;
@@ -91,6 +92,22 @@ export interface CampaignRecipient extends Timestamps {
   error_message: string;
   first_attempt_at: string | null;
   next_attempt_at: string | null;
+  unsubscribed_at: string | null;
+  replied_at: string | null;
+}
+/** An inbound reply received at a recipient's personal reply address. */
+export interface CampaignReply {
+  id: number;
+  campaign_recipient: number;
+  recipient_email: string;
+  recipient_name: string;
+  recipient_company: string;
+  from_email: string;
+  subject: string;
+  text_content: string;
+  auto_reply: boolean;
+  received_at: string;
+  forwarded_at: string | null;
 }
 export interface CampaignAnalytics {
   total: number;
@@ -101,11 +118,13 @@ export interface CampaignAnalytics {
   opened: number;
   clicked: number;
   unsubscribed: number;
+  replied: number;
   delivery_rate: number | null;
   bounce_rate: number | null;
   open_rate: number | null;
   click_rate: number | null;
   unsubscribe_rate: number | null;
+  reply_rate: number | null;
 }
 export interface DashboardMetrics {
   total_contacts: number;

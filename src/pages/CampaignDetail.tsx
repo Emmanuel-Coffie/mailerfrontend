@@ -66,6 +66,14 @@ export function RecipientTable({
             "suppressed",
           ].map((value) => ({ value, label: label(value) }))}
         />
+        <Filter
+          name="Engagement"
+          value={String(query.query.engagement || "")}
+          onChange={(v) => query.set("engagement", v)}
+          options={["opened", "clicked", "replied", "unsubscribed"].map(
+            (value) => ({ value, label: label(value) }),
+          )}
+        />
       </div>
       <ErrorNotice error={state.error} retry={state.reload} />
       {state.loading && !state.data ? (
@@ -92,6 +100,11 @@ export function RecipientTable({
             { name: "Delivered", render: (r) => date(r.delivered_at) },
             { name: "Opened", render: (r) => date(r.opened_at) },
             { name: "Clicked", render: (r) => date(r.clicked_at) },
+            { name: "Replied", render: (r) => date(r.replied_at) },
+            {
+              name: "Unsubscribed",
+              render: (r) => date(r.unsubscribed_at),
+            },
           ]}
         />
       )}
@@ -100,6 +113,79 @@ export function RecipientTable({
         page={query.page}
         onChange={(v) => query.set("page", String(v))}
       />
+    </section>
+  );
+}
+/** Latest human replies; out-of-office and other automatic replies are left out by the API. */
+export function RepliesPanel({
+  id,
+  refresh = 0,
+}: {
+  id: string;
+  refresh?: number;
+}) {
+  const state = useResource(
+    () => campaignsApi.replies(id),
+    `${id}:replies:${refresh}`,
+    `${id}:replies`,
+  );
+  const replies = state.data?.results || [];
+  const count = state.data?.count || 0;
+  return (
+    <section className="panel" style={{ padding: 0, marginTop: 28 }}>
+      <div className="toolbar">
+        <Typography variant="h2">Replies</Typography>
+        {count > replies.length && (
+          <Typography variant="body2" color="text.secondary">
+            Showing the latest {replies.length} of {count}
+          </Typography>
+        )}
+      </div>
+      <ErrorNotice error={state.error} retry={state.reload} />
+      {state.loading && !state.data ? (
+        <TableSkeleton rows={3} cols={3} />
+      ) : (
+        <DataTable
+          rows={replies}
+          empty={
+            <Typography sx={{ p: 3 }} color="text.secondary">
+              No replies yet. Replies appear here when reply tracking is set up
+              and a recipient answers this campaign.
+            </Typography>
+          }
+          columns={[
+            {
+              name: "From",
+              render: (r) => (
+                <>
+                  {r.recipient_name || r.recipient_email}
+                  <div className="email-line">
+                    {r.recipient_email}
+                    {r.recipient_company ? ` · ${r.recipient_company}` : ""}
+                  </div>
+                </>
+              ),
+            },
+            {
+              name: "Message",
+              render: (r) => (
+                <>
+                  <strong>{r.subject || "(no subject)"}</strong>
+                  <div
+                    className="email-line"
+                    style={{ whiteSpace: "pre-wrap" }}
+                  >
+                    {r.text_content.length > 400
+                      ? `${r.text_content.slice(0, 400)}…`
+                      : r.text_content}
+                  </div>
+                </>
+              ),
+            },
+            { name: "Received", render: (r) => date(r.received_at) },
+          ]}
+        />
+      )}
     </section>
   );
 }
@@ -269,6 +355,7 @@ export function CampaignDetail() {
               <Detail name="Started">{date(c.started_at)}</Detail>
               <Detail name="Completed">{date(c.completed_at)}</Detail>
               <Detail name="Bounced">{c.bounced_count}</Detail>
+              <Detail name="Replied">{c.replied_count}</Detail>
             </section>
             <section className="panel">
               <Typography variant="h2" sx={{ mb: 2 }}>
@@ -285,6 +372,7 @@ export function CampaignDetail() {
               <Summary data={{ ...report }} />
             </section>
           )}
+          {c.replied_count > 0 && <RepliesPanel id={id} refresh={tick} />}
           <RecipientTable id={id} refresh={tick} />
         </>
       )}

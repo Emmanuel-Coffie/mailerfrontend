@@ -115,6 +115,7 @@ export function Analytics() {
                     "bounce_rate",
                     "open_rate",
                     "click_rate",
+                    "reply_rate",
                     "unsubscribe_rate",
                   ] as const
                 ).map((key) => (
