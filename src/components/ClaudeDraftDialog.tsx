@@ -111,7 +111,7 @@ export function ClaudeDraftDialog({
       maxWidth="sm"
       aria-labelledby="claude-draft-title"
     >
-      <DialogTitle id="claude-draft-title">Draft with Claude</DialogTitle>
+      <DialogTitle id="claude-draft-title">Draft with AI</DialogTitle>
       <DialogContent>
         <div className="grid">
           <Typography variant="body2" color="text.secondary">

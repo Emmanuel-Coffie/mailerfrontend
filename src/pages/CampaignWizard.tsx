@@ -142,7 +142,7 @@ export function CampaignWizard() {
           .replace(/\s+/g, " ")
           .replace(/\s+([,.!?:;])/g, "$1")
           .trim()
-          .slice(0, 255) || "Claude draft",
+          .slice(0, 255) || "AI draft",
         { shouldDirty: true },
       );
     setSelected(listIds);
@@ -337,7 +337,7 @@ export function CampaignWizard() {
                       startIcon={<AutoAwesomeOutlined />}
                       onClick={() => setDrafting(true)}
                     >
-                      Draft with Claude
+                      Draft with AI
                     </MuiButton>
                   </Box>
                   <ClaudeDraftDialog
