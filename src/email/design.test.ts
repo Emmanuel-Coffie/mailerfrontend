@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  designFromDraft,
   designIssues,
   designText,
   newBlock,
@@ -82,4 +83,43 @@ it("keeps typography editable and embeds inbox fallbacks", () => {
     expect(html).toContain(fallback);
     expect(html).toContain("{{unsubscribe_url}}");
   }
+});
+
+describe("drafts from Claude", () => {
+  const content = [
+    { kind: "heading" as const, text: "Less waste", secondary: "", url: "" },
+    {
+      kind: "text" as const,
+      text: "Hi {{first_name}},\n\n<b>Plain</b> text",
+      secondary: "",
+      url: "",
+    },
+    { kind: "button" as const, text: "Book a call", secondary: "", url: "" },
+  ];
+
+  it("keeps the current logo, look and footer and replaces the body", () => {
+    const current = starterDesign("editorial-update");
+    const design = designFromDraft(content, current);
+    expect(design.background).toBe(current.background);
+    expect(design.blocks[0]).toEqual(current.blocks[0]);
+    expect(design.blocks.at(-1)).toEqual(current.blocks.at(-1));
+    expect(design.blocks.map((b) => b.kind)).toEqual([
+      "image",
+      "heading",
+      "text",
+      "button",
+      "footer",
+    ]);
+    const heading = current.blocks.find((b) => b.kind === "heading")!;
+    expect(design.blocks[1].color).toBe(heading.color);
+  });
+
+  it("starts from the outreach look when there is no design and stays safe to render", () => {
+    const design = designFromDraft(content, null);
+    expect(design.blocks.some((b) => b.kind === "footer")).toBe(true);
+    const html = renderEmail(design);
+    expect(html).not.toContain("<b>Plain</b>");
+    expect(readDesign(html)?.blocks.length).toBe(design.blocks.length);
+    expect(designIssues(design).length).toBeGreaterThan(0);
+  });
 });

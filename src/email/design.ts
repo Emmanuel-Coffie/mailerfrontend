@@ -673,3 +673,64 @@ export function designIssues(design: EmailDesign): string[] {
         : [],
   );
 }
+
+/** Content blocks returned by "Draft with Claude"; mirrors DraftBlock in the API types. */
+export interface DraftContent {
+  kind: "heading" | "text" | "button" | "columns";
+  text: string;
+  secondary: string;
+  url: string;
+}
+
+const isBrandLine = (b: EmailBlock) =>
+  b.kind === "text" && b.text.length < 60 && b.text === b.text.toUpperCase();
+
+/**
+ * Pours drafted content into a design: keeps the current (or outreach starter) look, its leading
+ * logo/brand line and its closing divider and footer, and replaces the body in between.
+ */
+export function designFromDraft(
+  content: DraftContent[],
+  current: EmailDesign | null,
+): EmailDesign {
+  const base =
+    current && current.blocks.length ? current : starterDesign("outreach");
+  const lead: EmailBlock[] = [];
+  for (const b of base.blocks) {
+    if (b.kind === "image" || isBrandLine(b)) lead.push(b);
+    else break;
+  }
+  let tailStart = base.blocks.length;
+  while (
+    tailStart > lead.length &&
+    ["footer", "divider", "spacer"].includes(base.blocks[tailStart - 1].kind)
+  )
+    tailStart -= 1;
+  const tail = base.blocks.slice(tailStart);
+  const look = (kind: BlockKind) =>
+    base.blocks
+      .slice(lead.length, tailStart)
+      .find((b) => b.kind === kind && !isBrandLine(b));
+  const body = content.map((c) => {
+    const like = look(c.kind);
+    return {
+      ...newBlock(c.kind),
+      ...(like
+        ? { color: like.color, background: like.background, align: like.align }
+        : {}),
+      text: c.text,
+      ...(c.kind === "columns" ? { secondary: c.secondary } : {}),
+      ...(c.kind === "button" ? { url: c.url } : {}),
+    };
+  });
+  return {
+    ...base,
+    blocks: [
+      ...lead,
+      ...body,
+      ...(tail.some((b) => b.kind === "footer")
+        ? tail
+        : [...tail, newBlock("footer")]),
+    ],
+  };
+}

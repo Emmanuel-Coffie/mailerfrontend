@@ -17,6 +17,7 @@ import type {
   PrepareResult,
   ProviderStatus,
 } from "./types";
+const DEMO_DRAFT_ID = "00000000-0000-4000-8000-000000000001";
 
 const STORAGE_KEY = "mailflow_mock_data_v1";
 
@@ -1150,6 +1151,57 @@ export async function mockAdapter(
       reply_rate: delivered > 0 ? replied / delivered : null,
     };
     return createSuccessResponse(config, analytics);
+  }
+
+  // Demo mode never calls Claude: it returns a fixed sample draft.
+  if (url === "/api/email/campaigns/draft/" && method === "post") {
+    if (!body.contact_lists?.length || (body.brief || "").length < 10) {
+      throw createErrorResponse(config, 400, {
+        brief: ["Describe what you are proposing (at least 10 characters)."],
+      });
+    }
+    return createSuccessResponse(config, {
+      id: DEMO_DRAFT_ID,
+      status: "pending",
+    });
+  }
+  if (
+    url === `/api/email/campaigns/draft/${DEMO_DRAFT_ID}/` &&
+    method === "get"
+  ) {
+    return createSuccessResponse(config, {
+      status: "done",
+      draft: {
+        subject: "A simpler way to handle waste at {{company}}",
+        blocks: [
+          {
+            kind: "heading",
+            text: "Less waste, less hassle",
+            secondary: "",
+            url: "",
+          },
+          {
+            kind: "text",
+            text: "Hi {{first_name}},\n\nThis is a demo draft. With the live backend, Claude writes a proposal tailored to the lists you choose.",
+            secondary: "",
+            url: "",
+          },
+          {
+            kind: "columns",
+            text: "Reliable pickups\nCollections on a schedule that suits your site.",
+            secondary:
+              "Clear reporting\nMonthly summaries of what was collected.",
+            url: "",
+          },
+          {
+            kind: "text",
+            text: "Would a short call next week be useful?",
+            secondary: "",
+            url: "",
+          },
+        ],
+      },
+    });
   }
 
   // Demo mode has no inbound mail, so every campaign has an empty reply list.

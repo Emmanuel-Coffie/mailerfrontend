@@ -6,6 +6,8 @@ import type {
   CampaignAnalytics,
   CampaignRecipient,
   CampaignReply,
+  DraftJob,
+  DraftTone,
   PaginatedResponse,
   Query,
 } from "./types";
@@ -56,4 +58,17 @@ export const campaignsApi = {
         { params },
       )
     ).data,
+  startDraft: async (data: {
+    contact_lists: number[];
+    brief: string;
+    tone: DraftTone;
+  }) =>
+    (
+      await client.post<{ id: string; status: "pending" }>(
+        "/api/email/campaigns/draft/",
+        data,
+      )
+    ).data,
+  draftResult: async (id: string) =>
+    (await client.get<DraftJob>(`/api/email/campaigns/draft/${id}/`)).data,
 };

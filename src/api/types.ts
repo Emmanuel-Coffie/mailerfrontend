@@ -96,6 +96,21 @@ export interface CampaignRecipient extends Timestamps {
   replied_at: string | null;
 }
 /** An inbound reply received at a recipient's personal reply address. */
+export type DraftTone = "professional" | "friendly" | "formal" | "concise";
+export interface DraftBlock {
+  kind: "heading" | "text" | "button" | "columns";
+  text: string;
+  secondary: string;
+  url: string;
+}
+export interface ClaudeDraft {
+  subject: string;
+  blocks: DraftBlock[];
+}
+export type DraftJob =
+  | { status: "pending"; id?: string }
+  | { status: "done"; draft: ClaudeDraft }
+  | { status: "failed"; detail: string };
 export interface CampaignReply {
   id: number;
   campaign_recipient: number;

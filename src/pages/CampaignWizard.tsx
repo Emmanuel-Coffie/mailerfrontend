@@ -21,7 +21,12 @@ import { campaignsApi } from "../api/campaigns";
 import { listsApi } from "../api/lists";
 import { templatesApi } from "../api/templates";
 import { normalizeError } from "../api/client";
-import type { Campaign, PrepareResult, ApiError } from "../api/types";
+import type {
+  Campaign,
+  ClaudeDraft,
+  PrepareResult,
+  ApiError,
+} from "../api/types";
 import { useResource, date } from "../hooks";
 import {
   ConfirmDialog,
@@ -37,6 +42,14 @@ import {
 import { Field, UnsavedGuard, type FormValues } from "../components/forms";
 import { CampaignAttachments } from "../components/CampaignAttachments";
 import { EmailDesignerField } from "../components/EmailDesigner";
+import { ClaudeDraftDialog } from "../components/ClaudeDraftDialog";
+import {
+  designFromDraft,
+  designText,
+  readDesign,
+  renderEmail,
+} from "../email/design";
+import AutoAwesomeOutlined from "@mui/icons-material/AutoAwesomeOutlined";
 const steps = ["Message", "Audience", "Review & send"];
 const defaults = {
   name: "",
@@ -66,6 +79,7 @@ export function CampaignWizard() {
   const [when, setWhen] = useState("");
   const [confirmation, setConfirmation] = useState(false);
   const [audienceDirty, setAudienceDirty] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const notice = useNotice();
   const lists = useResource(listsApi.all, "lists");
   const templates = useResource(templatesApi.all, "templates");
@@ -115,6 +129,28 @@ export function CampaignWizard() {
   const chosenTemplate = templates.data?.find((t) => t.id === template);
   const html = values.html_content;
   const text = values.text_content;
+  const applyDraft = (draft: ClaudeDraft, listIds: number[]) => {
+    const design = designFromDraft(draft.blocks, readDesign(html || ""));
+    form.setValue("subject", draft.subject, { shouldDirty: true });
+    form.setValue("html_content", renderEmail(design), { shouldDirty: true });
+    form.setValue("text_content", designText(design), { shouldDirty: true });
+    if (!form.getValues("name"))
+      form.setValue(
+        "name",
+        draft.subject
+          .replace(/\{\{[^{}]*\}\}/g, "")
+          .replace(/\s+/g, " ")
+          .replace(/\s+([,.!?:;])/g, "$1")
+          .trim()
+          .slice(0, 255) || "Claude draft",
+        { shouldDirty: true },
+      );
+    setSelected(listIds);
+    setAudienceDirty(true);
+    setReport(undefined);
+    setDrafting(false);
+    notice("Draft ready. Review and edit it before sending.");
+  };
   const save = async () => {
     const data = {
       ...form.getValues(),
@@ -294,6 +330,24 @@ export function CampaignWizard() {
             >
               {step === 0 && (
                 <div className="grid">
+                  <Box>
+                    <MuiButton
+                      type="button"
+                      variant="outlined"
+                      startIcon={<AutoAwesomeOutlined />}
+                      onClick={() => setDrafting(true)}
+                    >
+                      Draft with Claude
+                    </MuiButton>
+                  </Box>
+                  <ClaudeDraftDialog
+                    open={drafting}
+                    lists={lists.data || []}
+                    initialLists={selected}
+                    replacesContent={Boolean(values.subject || html || text)}
+                    onClose={() => setDrafting(false)}
+                    onDraft={applyDraft}
+                  />
                   <TextField
                     select
                     label="Choose template (optional)"
