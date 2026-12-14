@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <title>GreenHaul Field</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f4f4b"/>
+      <stop offset="1" stop-color="#0c2321"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.3" cy="0.22" r="0.75">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1210" y2="1210" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5cc08f"/>
+      <stop offset="0.5" stop-color="#a9a35d"/>
+      <stop offset="1" stop-color="#e39550"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#tile)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g transform="translate(202 202) scale(0.5124)" fill="url(#mark)">
+    <path d="M0 0H370V135H135V1075H605V840H470V705H740V1210H0Z"/>
+    <path d="M235 235H370V470H975V975H840V605H370V975H235Z"/>
+    <path d="M470 0H1210V135H605V235H1210V1210H840V1075H1075V370H470Z"/>
+  </g>
+</svg>

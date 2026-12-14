@@ -1,0 +1,499 @@
+/* Field visits: a phone-first shell that also sits centred on larger screens. */
+.fv-app {
+  min-height: 100dvh;
+  background: var(--color-background);
+}
+.fv-main {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 12px 16px calc(96px + env(safe-area-inset-bottom));
+}
+.fv-center {
+  min-height: 60dvh;
+  display: grid;
+  place-items: center;
+}
+/* 16px inputs stop iOS from zooming into fields. */
+.fv-app .MuiInputBase-root,
+.fv-auth .MuiInputBase-root {
+  font-size: 16px;
+  min-height: 48px;
+}
+.fv-app .MuiButton-root,
+.fv-auth .MuiButton-root {
+  min-height: 48px;
+}
+
+/* Bottom navigation */
+.fv-nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--color-border);
+}
+@media (min-width: 640px) {
+  .fv-nav {
+    bottom: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 18px;
+  }
+}
+.fv-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 52px;
+  justify-content: center;
+  border-radius: 12px;
+  color: var(--color-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.fv-nav-item.active {
+  color: var(--color-primary);
+}
+.fv-nav-item:focus-visible {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 1px;
+}
+.fv-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 28px;
+  border-radius: 14px;
+}
+.fv-nav-item.active .fv-nav-icon {
+  background: var(--color-soft);
+}
+.fv-nav-primary .fv-nav-icon {
+  width: 52px;
+  height: 52px;
+  margin-top: -22px;
+  border-radius: 18px;
+  background: var(--color-primary);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(36, 92, 88, 0.32);
+}
+.fv-nav-primary.active .fv-nav-icon {
+  background: var(--color-dark);
+}
+
+/* Screens */
+.fv-screen-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 56px;
+  margin-bottom: 8px;
+}
+.fv-title.MuiTypography-root {
+  font-size: 24px;
+  line-height: 1.25;
+  flex: 1;
+  min-width: 0;
+}
+.fv-head-action {
+  margin-left: auto;
+}
+.fv-section {
+  margin: 22px 0 8px;
+}
+.fv-section h2 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  margin: 0 0 6px;
+}
+.fv-panel {
+  background: #fff;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  padding: 4px 16px;
+}
+.fv-row {
+  display: block;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-subtle);
+  color: inherit;
+  text-decoration: none;
+}
+.fv-row:last-child {
+  border-bottom: 0;
+}
+a.fv-row:focus-visible {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.fv-row-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+.fv-row-title {
+  font-weight: 650;
+  font-size: 15.5px;
+  overflow-wrap: anywhere;
+}
+.fv-row-meta {
+  font-size: 13px;
+  color: var(--color-secondary);
+  margin-top: 2px;
+}
+.fv-row-side {
+  font-size: 13px;
+  color: var(--color-secondary);
+  white-space: nowrap;
+}
+.fv-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.fv-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: none;
+}
+.fv-faces {
+  display: inline-flex;
+}
+.fv-faces > * + * {
+  margin-left: -8px;
+}
+.fv-empty {
+  padding: 28px 8px;
+  text-align: center;
+  color: var(--color-secondary);
+  font-size: 14px;
+}
+.fv-empty strong {
+  display: block;
+  color: var(--color-text);
+  font-size: 15px;
+  margin-bottom: 4px;
+}
+.fv-link-button {
+  background: none;
+  border: 0;
+  padding: 6px;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.fv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fv-scroll-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin: 0 -16px;
+  padding-inline: 16px;
+  scrollbar-width: none;
+}
+.fv-scroll-chips .MuiChip-root {
+  flex: none;
+}
+.fv-chip-selected.MuiChip-root {
+  background: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+
+/* Home: the week as a route of seven stops */
+.fv-hello {
+  padding: 18px 18px 20px;
+  border-radius: 20px;
+  background: var(--color-dark);
+  color: #f1f6f4;
+}
+.fv-hello h1 {
+  font-family: var(--font-display);
+  font-size: 22px;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.fv-hello p {
+  margin: 4px 0 0;
+  color: #b4c9c6;
+  font-size: 14px;
+}
+.fv-route {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  position: relative;
+}
+.fv-route::before {
+  content: "";
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  top: 17px;
+  border-top: 2px dashed rgba(180, 201, 198, 0.45);
+}
+.fv-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #b4c9c6;
+}
+.fv-stop-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--color-dark);
+  border: 2px solid rgba(180, 201, 198, 0.55);
+  color: #b4c9c6;
+}
+.fv-stop.has .fv-stop-mark {
+  background: #f1f6f4;
+  border-color: #f1f6f4;
+  color: var(--color-dark);
+}
+.fv-stop.today {
+  color: #fff;
+  font-weight: 700;
+}
+.fv-stop.today .fv-stop-mark {
+  outline: 2px solid #8fd0b4;
+  outline-offset: 3px;
+}
+.fv-tally {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(180, 201, 198, 0.25);
+}
+.fv-tally strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.fv-tally span {
+  font-size: 12.5px;
+  color: #b4c9c6;
+}
+.fv-overdue {
+  color: var(--color-error);
+  font-weight: 700;
+}
+
+/* Forms */
+.fv-form {
+  display: grid;
+  gap: 18px;
+}
+.fv-field-label {
+  font-weight: 650;
+  font-size: 14px;
+  margin-bottom: 8px;
+  display: block;
+}
+.fv-sticky {
+  position: sticky;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 10px 0 0;
+  background: linear-gradient(transparent, var(--color-background) 30%);
+}
+
+/* Detail */
+.fv-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  margin: 0;
+}
+.fv-facts dt {
+  font-size: 12.5px;
+  color: var(--color-secondary);
+}
+.fv-facts dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fv-facts .wide {
+  grid-column: 1 / -1;
+}
+.fv-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid var(--color-border);
+}
+.fv-timeline li {
+  position: relative;
+  padding: 0 0 16px 10px;
+  font-size: 14px;
+}
+.fv-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid var(--color-background);
+}
+.fv-change {
+  font-size: 13px;
+  color: var(--color-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Performance */
+.fv-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.fv-metrics > div {
+  background: #fff;
+  padding: 14px 16px;
+}
+.fv-metrics strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+.fv-metrics span {
+  display: block;
+  line-height: 1.4;
+  font-size: 13px;
+  color: var(--color-secondary);
+}
+.fv-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 96px;
+  padding: 8px 0 0;
+}
+.fv-bars div {
+  flex: 1;
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-bright);
+}
+.fv-bars div.zero {
+  background: var(--color-border);
+}
+.fv-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-subtle);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.fv-meter > div {
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: 4px;
+}
+
+/* Sign-in */
+.fv-auth {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 28px 20px 40px;
+}
+.fv-auth-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--color-dark);
+}
+.fv-auth h1 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 40px 0 8px;
+}
+.fv-auth p.lead {
+  color: var(--color-secondary);
+  margin: 0 0 26px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fv-app *,
+  .fv-auth * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+body:has(.fv-app) .MuiSnackbar-root {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+/* Dialogs render outside .fv-app, so they are scoped by the page instead. */
+body:has(.fv-app) .MuiDialog-root .MuiInputBase-root {
+  font-size: 16px;
+  min-height: 48px;
+}
+body:has(.fv-app) .MuiButton-outlinedError,
+body:has(.fv-app) .MuiButton-textError {
+  color: var(--color-error);
+  border-color: rgba(189, 62, 62, 0.45);
+}
+body:has(.fv-app) .MuiButton-outlinedError:hover {
+  background: #fbeeee;
+}
+/* Thumb-sized choices in forms. */
+.fv-form .MuiChip-root {
+  height: 40px;
+  border-radius: 20px;
+  font-size: 14px;
+}
+.fv-scroll-chips .MuiChip-root {
+  height: 36px;
+  font-size: 14px;
+}

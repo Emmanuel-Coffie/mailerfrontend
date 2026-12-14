@@ -83,6 +83,7 @@ const Unsubscribe = lazy(() =>
     default: module.Unsubscribe,
   })),
 );
+const FieldApp = lazy(() => import("./field/FieldApp"));
 function Providers() {
   return (
     <ThemeProvider theme={theme}>
@@ -142,6 +143,14 @@ export const routes = [
       { path: "/landing", element: <Navigate to="/" replace /> },
       { path: "/unsubscribe/:token", element: <Unsubscribe /> },
       { path: "/invite", element: <AcceptInvite /> },
+      {
+        path: "/field/*",
+        element: (
+          <Suspense fallback={<Loading rows={4} />}>
+            <FieldApp />
+          </Suspense>
+        ),
+      },
       {
         element: <ProtectedRoute />,
         children: [

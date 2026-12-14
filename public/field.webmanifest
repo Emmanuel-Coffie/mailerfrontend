@@ -1,0 +1,17 @@
+{
+  "name": "GreenHaul Field",
+  "short_name": "GH Field",
+  "description": "Log and track field visits to companies and institutions.",
+  "id": "/field",
+  "start_url": "/field",
+  "scope": "/field",
+  "display": "standalone",
+  "background_color": "#f3f5f7",
+  "theme_color": "#f3f5f7",
+  "icons": [
+    { "src": "/field-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/field-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/field-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/field-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
