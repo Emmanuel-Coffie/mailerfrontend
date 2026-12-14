@@ -26,6 +26,7 @@ import {
   formatTime,
   normalizeError,
   type AuditEntry,
+  type JoinRequest,
   type Person,
   type Team,
 } from "../api";
@@ -81,6 +82,13 @@ export function More() {
         : Promise.resolve([] as Person[]),
     [me.is_manager],
   );
+  const joins = useLoad(
+    () =>
+      me.is_manager
+        ? fieldApi.joinRequests("pending")
+        : Promise.resolve([] as JoinRequest[]),
+    [me.is_manager],
+  );
   const mine = (teams.data ?? []).filter((t) =>
     t.members.some((m) => m.id === me.id),
   );
@@ -118,7 +126,9 @@ export function More() {
           {!teams.data && !teams.error && <RowsSkeleton rows={1} />}
           {teams.data && mine.length === 0 && (
             <Empty title="You are not on a team yet">
-              A manager adds you to a team.
+              {me.is_manager
+                ? "Add yourself to a team under Teams."
+                : "Ask to join one below, or a manager can add you."}
             </Empty>
           )}
           {mine.map((team) => (
@@ -132,6 +142,7 @@ export function More() {
             </div>
           ))}
         </div>
+        {!me.is_manager && <JoinTeam memberOf={mine.map((t) => t.id)} />}
       </section>
 
       {me.is_manager && (
@@ -147,7 +158,8 @@ export function More() {
             <LinkRow
               to="/field/teams"
               title="Teams"
-              meta="Create teams and choose members"
+              meta="Create teams, choose members and answer join requests"
+              badge={joins.data?.length || undefined}
             />
             <LinkRow
               to="/field/audit"
@@ -170,6 +182,316 @@ export function More() {
         Sign out
       </Button>
     </Screen>
+  );
+}
+
+const RECENT_DAYS = 14;
+
+/** Staff: ask to join a team, follow requests, cancel one still waiting. */
+function JoinTeam({ memberOf }: { memberOf: number[] }) {
+  const notify = useNotice();
+  const requests = useLoad(() => fieldApi.joinRequests(), []);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [teamId, setTeamId] = useState("");
+  const [message, setMessage] = useState("");
+  const directory = useLoad(
+    () => (open ? fieldApi.teamDirectory() : Promise.resolve(null)),
+    [open],
+  );
+
+  const all = requests.data ?? [];
+  const waiting = all.filter((r) => r.status === "pending");
+  const since = Date.now() - RECENT_DAYS * 86_400_000;
+  // Approved requests already show as teams, so only recent declines appear.
+  const declined = all.filter(
+    (r) =>
+      r.status === "declined" &&
+      r.decided_at !== null &&
+      new Date(r.decided_at).getTime() > since,
+  );
+  const blocked = new Set([...memberOf, ...waiting.map((r) => r.team.id)]);
+  const choices = (directory.data ?? []).filter((t) => !blocked.has(t.id));
+
+  function close() {
+    setOpen(false);
+    setError("");
+    setTeamId("");
+    setMessage("");
+  }
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const sent = await fieldApi.askToJoin(Number(teamId), message.trim());
+      requests.setData([sent, ...all]);
+      notify("Request sent. A manager will review it.");
+      close();
+    } catch (err) {
+      setError(normalizeError(err).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cancel(request: JoinRequest) {
+    try {
+      const done = await fieldApi.cancelJoin(request.id);
+      requests.setData(all.map((r) => (r.id === done.id ? done : r)));
+      notify(`Request to join ${request.team.name} cancelled`);
+    } catch (err) {
+      notify(normalizeError(err).message);
+      requests.retry();
+    }
+  }
+
+  return (
+    <>
+      {requests.error && (
+        <LoadError error={requests.error} retry={requests.retry} />
+      )}
+      {(waiting.length > 0 || declined.length > 0) && (
+        <div className="fv-panel" style={{ marginTop: 10 }}>
+          {waiting.map((r) => (
+            <div
+              key={r.id}
+              className="fv-row fv-row-top"
+              style={{ alignItems: "center" }}
+            >
+              <span style={{ minWidth: 0 }}>
+                <span className="fv-row-title" style={{ display: "block" }}>
+                  {r.team.name}
+                </span>
+                <span className="fv-row-meta">
+                  Waiting for a manager, asked {formatDay(r.created_at)}
+                </span>
+              </span>
+              <Button variant="text" onClick={() => cancel(r)}>
+                Cancel
+              </Button>
+            </div>
+          ))}
+          {declined.map((r) => (
+            <div key={r.id} className="fv-row">
+              <div className="fv-row-title">{r.team.name}</div>
+              <div className="fv-row-meta">
+                Not approved
+                {r.decided_by ? ` by ${r.decided_by.name}` : ""}
+                {r.reason ? `: ${r.reason}` : "."} You can ask again.
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <Button
+        variant="outlined"
+        fullWidth
+        sx={{ mt: 1.5 }}
+        onClick={() => setOpen(true)}
+      >
+        Ask to join a team
+      </Button>
+
+      <Dialog open={open} onClose={close} fullWidth>
+        <form onSubmit={send}>
+          <DialogTitle>Ask to join a team</DialogTitle>
+          <DialogContent>
+            <div className="fv-form" style={{ paddingTop: 6 }}>
+              {error && <Alert severity="error">{error}</Alert>}
+              {directory.error && (
+                <LoadError error={directory.error} retry={directory.retry} />
+              )}
+              <TextField
+                select
+                required
+                label="Team"
+                value={teamId}
+                onChange={(e) => setTeamId(e.target.value)}
+                disabled={!directory.data || choices.length === 0}
+                helperText={
+                  directory.data && choices.length === 0
+                    ? "You are in every team, or already waiting on them."
+                    : undefined
+                }
+              >
+                {choices.map((t) => (
+                  <MenuItem key={t.id} value={t.id}>
+                    <span>
+                      <span style={{ display: "block" }}>{t.name}</span>
+                      <span className="fv-row-meta">
+                        {t.description ||
+                          `${t.member_count} ${t.member_count === 1 ? "member" : "members"}`}
+                      </span>
+                    </span>
+                  </MenuItem>
+                ))}
+              </TextField>
+              <TextField
+                label="Note for the manager (optional)"
+                placeholder="For example, I already cover Kumasi schools"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                multiline
+                minRows={2}
+                slotProps={{ htmlInput: { maxLength: 300 } }}
+              />
+            </div>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button variant="text" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={!teamId || busy}>
+              Send request
+            </Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+    </>
+  );
+}
+
+/** Managers: approve or decline requests to join a team. */
+function JoinRequests({ onChange }: { onChange: () => void }) {
+  const notify = useNotice();
+  const requests = useLoad(() => fieldApi.joinRequests("pending"), []);
+  const [declining, setDeclining] = useState<JoinRequest | null>(null);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  async function decide(
+    request: JoinRequest,
+    action: () => Promise<JoinRequest>,
+    message: string,
+  ) {
+    setBusy(request.id);
+    setError("");
+    try {
+      await action();
+      requests.setData(
+        (requests.data ?? []).filter((r) => r.id !== request.id),
+      );
+      notify(message);
+      setDeclining(null);
+      setReason("");
+      onChange();
+    } catch (err) {
+      setError(normalizeError(err).message);
+      requests.retry();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (requests.error)
+    return (
+      <section className="fv-section" style={{ marginTop: 0 }}>
+        <LoadError error={requests.error} retry={requests.retry} />
+      </section>
+    );
+  if (!requests.data?.length) return null;
+
+  return (
+    <section className="fv-section" style={{ marginTop: 0 }}>
+      <h2>Join requests</h2>
+      {error && !declining && (
+        <Alert severity="error" sx={{ mb: 1.5 }}>
+          {error}
+        </Alert>
+      )}
+      <div className="fv-panel">
+        {requests.data.map((r) => (
+          <div key={r.id} className="fv-row">
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <PersonDot name={r.person.name} />
+              <span style={{ minWidth: 0 }}>
+                <span className="fv-row-title" style={{ display: "block" }}>
+                  {r.person.name} wants to join {r.team.name}
+                </span>
+                <span className="fv-row-meta">
+                  Asked {formatDay(r.created_at)}
+                </span>
+              </span>
+            </div>
+            {r.message && (
+              <p className="fv-join-note">&ldquo;{r.message}&rdquo;</p>
+            )}
+            <div className="fv-join-actions">
+              <Button
+                variant="text"
+                color="error"
+                disabled={busy === r.id}
+                onClick={() => {
+                  setError("");
+                  setDeclining(r);
+                }}
+              >
+                Decline
+              </Button>
+              <Button
+                disabled={busy === r.id}
+                onClick={() =>
+                  decide(
+                    r,
+                    () => fieldApi.approveJoin(r.id),
+                    `${r.person.name} added to ${r.team.name}`,
+                  )
+                }
+              >
+                Approve
+              </Button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <Dialog
+        open={declining !== null}
+        onClose={() => setDeclining(null)}
+        fullWidth
+      >
+        <DialogTitle>
+          Decline {declining?.person.name}&rsquo;s request?
+        </DialogTitle>
+        <DialogContent>
+          <div className="fv-form" style={{ paddingTop: 6 }}>
+            {error && <Alert severity="error">{error}</Alert>}
+            <TextField
+              label="Reason (optional)"
+              helperText={`${declining?.person.name ?? "They"} will see this.`}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              multiline
+              minRows={2}
+              slotProps={{ htmlInput: { maxLength: 300 } }}
+            />
+          </div>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button variant="text" onClick={() => setDeclining(null)}>
+            Keep it
+          </Button>
+          <Button
+            color="error"
+            disabled={busy !== null}
+            onClick={() =>
+              declining &&
+              decide(
+                declining,
+                () => fieldApi.declineJoin(declining.id, reason.trim()),
+                "Request declined",
+              )
+            }
+          >
+            Decline request
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </section>
   );
 }
 
@@ -580,6 +902,7 @@ export function Teams() {
       back="/field/more"
       action={<Button onClick={() => setCreating(true)}>New team</Button>}
     >
+      <JoinRequests onChange={teams.retry} />
       <div className="fv-panel">
         {teams.error && <LoadError error={teams.error} retry={teams.retry} />}
         {!teams.data && !teams.error && <RowsSkeleton />}
@@ -838,6 +1161,10 @@ const ACTION_LABEL: Record<string, string> = {
   "team.member_added": "Added a team member",
   "team.member_updated": "Changed a team member",
   "team.member_removed": "Removed a team member",
+  "team.join_requested": "Asked to join a team",
+  "team.join_cancelled": "Cancelled a join request",
+  "team.join_approved": "Approved a join request",
+  "team.join_declined": "Declined a join request",
 };
 
 function AuditRow({ entry }: { entry: AuditEntry }) {

@@ -169,3 +169,44 @@ describe("visit drafts", () => {
     expect([...data.keys()]).toEqual(["unrelated"]);
   });
 });
+
+describe("team join requests", () => {
+  it("lets staff ask to join a team they are not in", async () => {
+    fieldSession.set({ access: "field-access", refresh: "field-refresh" });
+    vi.spyOn(fieldApi, "me").mockResolvedValue({ ...me, teams: [] });
+    vi.spyOn(fieldApi, "teams").mockResolvedValue([]);
+    vi.spyOn(fieldApi, "joinRequests").mockResolvedValue([]);
+    vi.spyOn(fieldApi, "teamDirectory").mockResolvedValue([
+      { id: 1, name: "North", description: "Tamale schools", member_count: 2 },
+    ]);
+    const ask = vi.spyOn(fieldApi, "askToJoin").mockResolvedValue({
+      id: 9,
+      team: { id: 1, name: "North" },
+      person: { id: 3, name: "Ama Owusu" },
+      message: "I know the area",
+      status: "pending",
+      created_at: "2026-12-14T09:00:00Z",
+      decided_at: null,
+      decided_by: null,
+      reason: "",
+    });
+    const user = userEvent.setup();
+    open("/field/more");
+
+    await user.click(
+      await screen.findByRole("button", { name: "Ask to join a team" }),
+    );
+    await user.click(await screen.findByRole("combobox", { name: /Team/ }));
+    await user.click(await screen.findByRole("option", { name: /North/ }));
+    await user.type(
+      screen.getByRole("textbox", { name: /Note for the manager/ }),
+      "I know the area",
+    );
+    await user.click(screen.getByRole("button", { name: "Send request" }));
+
+    await waitFor(() => expect(ask).toHaveBeenCalledWith(1, "I know the area"));
+    expect(
+      await screen.findByText(/Waiting for a manager/),
+    ).toBeInTheDocument();
+  });
+});

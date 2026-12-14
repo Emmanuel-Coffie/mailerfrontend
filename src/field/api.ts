@@ -98,6 +98,23 @@ export interface Team {
   created_at: string;
   members: (PersonBrief & { is_lead: boolean; joined_at: string })[];
 }
+export interface TeamListing {
+  id: number;
+  name: string;
+  description: string;
+  member_count: number;
+}
+export interface JoinRequest {
+  id: number;
+  team: PersonBrief;
+  person: PersonBrief;
+  message: string;
+  status: "pending" | "approved" | "declined" | "cancelled";
+  created_at: string;
+  decided_at: string | null;
+  decided_by: PersonBrief | null;
+  reason: string;
+}
 export interface Organization {
   id: number;
   name: string;
@@ -410,6 +427,26 @@ export const fieldApi = {
       .then((r) => r.data),
   removeMember: (team: number, user: number) =>
     fieldClient.delete(`${F}/teams/${team}/members/${user}/`),
+
+  teamDirectory: () => get<TeamListing[]>("/teams/directory/"),
+  joinRequests: (status?: JoinRequest["status"]) =>
+    get<JoinRequest[]>("/join-requests/", { status }),
+  askToJoin: (team: number, message: string) =>
+    fieldClient
+      .post<JoinRequest>(F + "/join-requests/", { team, message })
+      .then((r) => r.data),
+  cancelJoin: (id: number) =>
+    fieldClient
+      .post<JoinRequest>(`${F}/join-requests/${id}/cancel/`)
+      .then((r) => r.data),
+  approveJoin: (id: number) =>
+    fieldClient
+      .post<JoinRequest>(`${F}/join-requests/${id}/approve/`)
+      .then((r) => r.data),
+  declineJoin: (id: number, reason: string) =>
+    fieldClient
+      .post<JoinRequest>(`${F}/join-requests/${id}/decline/`, { reason })
+      .then((r) => r.data),
 
   people: (status?: string) => get<Person[]>("/people/", { status }),
   changePerson: (
