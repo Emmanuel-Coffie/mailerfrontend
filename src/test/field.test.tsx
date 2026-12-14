@@ -147,3 +147,25 @@ describe("field app", () => {
     expect(signup).not.toHaveBeenCalled();
   });
 });
+
+describe("visit drafts", () => {
+  it("are cleared when someone signs out", async () => {
+    const data = new Map<string, string>([
+      ["greenhaul_field_visit_draft_v1:3", "{}"],
+      ["unrelated", "keep"],
+    ]);
+    vi.stubGlobal("localStorage", {
+      get length() {
+        return data.size;
+      },
+      key: (n: number) => [...data.keys()][n] ?? null,
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => data.set(key, value),
+      removeItem: (key: string) => data.delete(key),
+    });
+    const { clearVisitDrafts } = await import("../field/api");
+    clearVisitDrafts();
+    vi.unstubAllGlobals();
+    expect([...data.keys()]).toEqual(["unrelated"]);
+  });
+});

@@ -25,12 +25,12 @@ import {
   type Team,
   type Visit,
   type VisitInput,
+  DRAFT_PREFIX,
 } from "../api";
 import { OrganizationDialog } from "./Places";
 import { LoadError, RowsSkeleton, Screen } from "../ui";
 import { useNotice } from "../../components/ui";
 
-const DRAFT_KEY = "greenhaul_field_visit_draft_v1";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface FormState {
@@ -106,9 +106,9 @@ function fromVisit(visit: Visit): FormState {
   };
 }
 
-function readDraft(): FormState | null {
+function readDraft(key: string): FormState | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
+    const raw = window.localStorage.getItem(key);
     return raw ? { ...blank(), ...JSON.parse(raw) } : null;
   } catch {
     return null;
@@ -119,15 +119,16 @@ export function VisitForm() {
   const { id } = useParams();
   const editing = Boolean(id);
   const me = useMe();
+  const DRAFT_KEY = DRAFT_PREFIX + me.id;
   const navigate = useNavigate();
   const notify = useNotice();
   const [params] = useSearchParams();
   const [visit, setVisit] = useState<Visit | null>(null);
   const [loadError, setLoadError] = useState("");
   const [form, setForm] = useState<FormState>(() =>
-    editing ? blank() : (readDraft() ?? blank()),
+    editing ? blank() : (readDraft(DRAFT_KEY) ?? blank()),
   );
-  const [restored] = useState(() => !editing && readDraft() !== null);
+  const [restored] = useState(() => !editing && readDraft(DRAFT_KEY) !== null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -165,11 +166,11 @@ export function VisitForm() {
   useEffect(() => {
     if (editing) return;
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
     } catch {
       // Storage full or unavailable: the form still works.
     }
-  }, [editing, form]);
+  }, [editing, form, DRAFT_KEY]);
 
   useEffect(() => {
     const term = search.trim();
@@ -291,7 +292,7 @@ export function VisitForm() {
       const saved = editing
         ? await fieldApi.updateVisit(visit!.id, input)
         : await fieldApi.createVisit(input);
-      if (!editing) localStorage.removeItem(DRAFT_KEY);
+      if (!editing) window.localStorage.removeItem(DRAFT_KEY);
       notify(editing ? "Visit updated" : "Visit logged");
       navigate(`/field/visits/${saved.id}`, { replace: true });
     } catch (err) {
@@ -361,7 +362,7 @@ export function VisitForm() {
           <Button
             variant="text"
             onClick={() => {
-              localStorage.removeItem(DRAFT_KEY);
+              window.localStorage.removeItem(DRAFT_KEY);
               setForm(blank());
             }}
           >

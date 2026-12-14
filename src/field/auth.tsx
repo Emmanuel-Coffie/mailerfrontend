@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { fieldApi, fieldSession, type Me } from "./api";
+import { clearVisitDrafts, fieldApi, fieldSession, type Me } from "./api";
 
 interface FieldAuth {
   me: Me | null;
@@ -60,6 +60,7 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
           setMe(await fieldApi.me());
         },
         logout: () => {
+          clearVisitDrafts();
           fieldSession.clear();
           setMe(null);
         },

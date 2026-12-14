@@ -229,6 +229,25 @@ export interface Page<T> {
   results: T[];
 }
 
+/* Drafts ------------------------------------------------------------------ */
+
+export const DRAFT_PREFIX = "greenhaul_field_visit_draft_v1:";
+
+/** Drafts belong to one person, so a shared phone never shows someone else's report. */
+export function clearVisitDrafts() {
+  try {
+    const storage = window.localStorage;
+    const keys = Array.from({ length: storage.length }, (_, n) =>
+      storage.key(n),
+    );
+    keys
+      .filter((key): key is string => Boolean(key?.startsWith(DRAFT_PREFIX)))
+      .forEach((key) => storage.removeItem(key));
+  } catch {
+    // Storage unavailable: nothing was saved.
+  }
+}
+
 /* Session ----------------------------------------------------------------- */
 
 const TOKENS_KEY = "greenhaul_field_tokens_v1";
@@ -236,7 +255,9 @@ type Tokens = { access: string; refresh: string };
 
 function readTokens(): Tokens {
   try {
-    const parsed = JSON.parse(localStorage.getItem(TOKENS_KEY) || "null");
+    const parsed = JSON.parse(
+      window.localStorage.getItem(TOKENS_KEY) || "null",
+    );
     if (
       typeof parsed?.access === "string" &&
       typeof parsed?.refresh === "string"
@@ -257,7 +278,7 @@ export const fieldSession = {
   set(next: Tokens) {
     tokens = next;
     try {
-      localStorage.setItem(TOKENS_KEY, JSON.stringify(next));
+      window.localStorage.setItem(TOKENS_KEY, JSON.stringify(next));
     } catch {
       // Storage may be unavailable in private browsing.
     }
@@ -266,7 +287,7 @@ export const fieldSession = {
   clear() {
     tokens = { access: "", refresh: "" };
     try {
-      localStorage.removeItem(TOKENS_KEY);
+      window.localStorage.removeItem(TOKENS_KEY);
     } catch {
       // Ignore.
     }
