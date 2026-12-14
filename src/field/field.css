@@ -160,8 +160,12 @@ a.fv-row:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 650;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 12%, #fff);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .fv-dot {
   width: 8px;
@@ -172,12 +176,23 @@ a.fv-row:focus-visible {
 }
 .fv-faces {
   display: inline-flex;
+  align-items: center;
 }
 .fv-faces > * + * {
   margin-left: -8px;
 }
+.fv-faces-more {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--color-subtle);
+  color: var(--color-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
 .fv-empty {
-  padding: 28px 8px;
+  padding: 26px 8px;
   text-align: center;
   color: var(--color-secondary);
   font-size: 14px;
@@ -421,14 +436,20 @@ a.fv-row:focus-visible {
 .fv-bars div.zero {
   background: var(--color-border);
 }
+.fv-bars div.peak {
+  background: var(--color-primary);
+}
 .fv-meter {
+  display: block;
   height: 8px;
   border-radius: 4px;
   background: var(--color-subtle);
   overflow: hidden;
   margin-top: 6px;
 }
-.fv-meter > div {
+.fv-meter > div,
+.fv-meter > span {
+  display: block;
   height: 100%;
   background: var(--color-primary);
   border-radius: 4px;
@@ -527,4 +548,668 @@ body:has(.fv-app) .MuiButton-outlinedError:hover {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
+}
+
+/* Team tab ---------------------------------------------------------------- */
+.fv-me {
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+}
+.fv-me-top {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 18px;
+}
+.fv-me-name {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.fv-me-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.fv-me-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 12px 18px 14px;
+}
+.fv-me-stats > div + div {
+  border-left: 1px solid var(--color-subtle);
+  padding-left: 16px;
+}
+.fv-me-stats dt {
+  font-size: 12.5px;
+  color: var(--color-secondary);
+}
+.fv-me-stats dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 750;
+  color: var(--color-dark);
+}
+.fv-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.fv-team-list {
+  display: grid;
+  gap: 10px;
+}
+.fv-team {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 16px 16px 14px 20px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  color: inherit;
+  text-decoration: none;
+}
+a.fv-team:focus-visible,
+.fv-tile:focus-visible,
+.fv-team-add:focus-visible {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 2px;
+}
+.fv-team-band {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 5px;
+}
+.fv-team-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fv-team-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+}
+.fv-team-mark-wait {
+  background: var(--panel-bg, #fdf6ea);
+  color: #8a5a12;
+}
+.fv-team-name {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.fv-team-desc {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  color: var(--color-secondary);
+}
+.fv-team-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.fv-team-count {
+  font-size: 13px;
+  color: var(--color-secondary);
+}
+.fv-team-waiting {
+  background: #fffdf8;
+  border-style: dashed;
+  border-color: #e3c99a;
+  padding-left: 16px;
+}
+.fv-team-note {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fcf1f0;
+  color: #8a2e2e;
+  font-size: 13.5px;
+}
+.fv-team-add {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--color-border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fv-team-add:hover {
+  background: #fff;
+  border-color: var(--color-primary);
+}
+.fv-team-add-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.fv-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fv-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 132px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  color: inherit;
+  text-decoration: none;
+}
+.fv-tile:hover {
+  border-color: var(--color-primary);
+}
+.fv-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  margin-bottom: auto;
+}
+.fv-tile-title {
+  margin-top: 14px;
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-size: 15.5px;
+}
+.fv-tile-meta {
+  font-size: 12.5px;
+  color: var(--color-secondary);
+  margin-top: 2px;
+}
+.fv-tile-count {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background: #c23b3b;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.fv-signout.MuiButton-root {
+  margin-top: 24px;
+  color: var(--color-secondary);
+}
+.fv-tiles-one {
+  grid-template-columns: 1fr;
+}
+.fv-tiles-one .fv-tile {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+}
+.fv-tiles-one .fv-tile-icon {
+  grid-row: span 2;
+  margin: 0;
+}
+.fv-tiles-one .fv-tile-title {
+  margin: 0;
+}
+.fv-me-top .MuiAvatar-root {
+  background: #fff;
+  color: inherit;
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 2px 8px rgba(16, 40, 38, 0.12);
+}
+
+/* Shared pieces ------------------------------------------------------------ */
+.fv-place-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.fv-empty-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 16px;
+  background: var(--color-soft);
+  color: var(--color-primary);
+}
+.fv-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.fv-section-head h2 {
+  margin: 0;
+}
+.fv-section-link {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--color-primary);
+  text-decoration: none;
+  padding: 4px 0;
+}
+.fv-section-link:focus-visible {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* A visit, place or follow-up with a coloured badge on the left. */
+.fv-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-subtle);
+  color: inherit;
+  text-decoration: none;
+}
+.fv-item:last-child {
+  border-bottom: 0;
+}
+a.fv-item:focus-visible {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.fv-item-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.fv-item-line + .fv-item-line {
+  margin-top: 6px;
+}
+.fv-item .fv-row-title {
+  min-width: 0;
+}
+.fv-count {
+  flex: none;
+  min-width: 28px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 750;
+  text-align: center;
+}
+.fv-date-tile {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 46px;
+  height: 50px;
+  border-radius: 12px;
+  line-height: 1;
+}
+.fv-date-tile b {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+}
+.fv-date-tile small {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.fv-due {
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Detail header: a place badge on a tint of the place's colour. */
+.fv-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 18px;
+  border-radius: 20px;
+}
+.fv-hero .fv-place-badge {
+  background: #fff !important;
+  box-shadow: 0 2px 8px rgba(16, 40, 38, 0.1);
+}
+.fv-hero-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--color-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.fv-hero-title:hover {
+  text-decoration: underline;
+}
+.fv-hero-meta {
+  font-size: 13px;
+  color: var(--color-text);
+  opacity: 0.75;
+  margin-top: 2px;
+}
+.fv-hero-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fv-hero-foot .fv-outcome {
+  background: #fff;
+}
+.fv-hero-stats {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.fv-hero-stats > div {
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.75);
+}
+.fv-hero-stats b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+.fv-hero-stats span {
+  font-size: 12px;
+  color: var(--color-secondary);
+}
+.fv-dots {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+.fv-dots span {
+  width: 18px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-subtle);
+}
+.fv-dots span.on {
+  background: #b07a22;
+}
+.fv-contact {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 16px;
+}
+.fv-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Performance */
+.fv-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fv-metric {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 16px;
+}
+.fv-metric-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.7);
+}
+.fv-metric strong {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.fv-metric > span:last-child {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--color-text);
+  opacity: 0.8;
+}
+.fv-stack {
+  display: flex;
+  gap: 3px;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.fv-legend {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.fv-legend li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.fv-legend b {
+  font-variant-numeric: tabular-nums;
+}
+.fv-rank {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--color-subtle);
+  color: var(--color-secondary);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* Log a visit: the form in numbered parts */
+.fv-step {
+  display: grid;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+}
+.fv-step h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+.fv-step-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--color-soft);
+  color: var(--color-dark);
+  font-size: 14px;
+  font-weight: 800;
+}
+.fv-step .MuiChip-root.fv-chip-selected {
+  color: #fff;
+}
+
+/* People, teams and audit */
+.fv-item-button {
+  width: 100%;
+  background: none;
+  border-width: 0 0 1px;
+  border-style: solid;
+  border-color: var(--color-subtle);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fv-item-button:last-child {
+  border-bottom: 0;
+}
+.fv-item-button:focus-visible {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.fv-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.fv-pill-outline {
+  gap: 5px;
+  background: #fff;
+  border: 1.5px solid;
+}
+.fv-team-mark-lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  font-size: 22px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(16, 40, 38, 0.1);
+}
+.fv-audit {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.fv-audit-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+/* Sign-in and sign-up */
+.fv-auth-hero {
+  margin: -28px -20px 0;
+  padding: 28px 20px 46px;
+  border-radius: 0 0 28px 28px;
+  background: var(--color-dark);
+  color: #f1f6f4;
+}
+.fv-auth-hero .fv-auth-mark {
+  color: #f1f6f4;
+}
+.fv-auth-hero .fv-auth-mark svg,
+.fv-auth-hero .fv-auth-mark img {
+  background: #f1f6f4;
+  border-radius: 8px;
+  padding: 3px;
+}
+.fv-auth-hero h1 {
+  color: #fff;
+  margin-top: 34px;
+}
+.fv-auth-hero p.lead {
+  color: #b4c9c6;
+  margin-bottom: 22px;
+}
+.fv-auth-route {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.fv-auth-route::before {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 50%;
+  border-top: 2px dashed rgba(180, 201, 198, 0.45);
+}
+.fv-auth-route span {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid var(--color-dark);
+  box-sizing: content-box;
+}
+.fv-auth-card {
+  margin-top: -26px;
+  padding: 20px 18px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  box-shadow: 0 10px 30px rgba(16, 40, 38, 0.08);
+}
+.fv-audit > .MuiCollapse-root {
+  grid-column: 2;
 }

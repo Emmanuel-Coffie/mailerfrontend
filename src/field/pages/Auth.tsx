@@ -6,6 +6,18 @@ import type { ApiError } from "../../api/types";
 import { GreenHaulLogo } from "../../components/Logo";
 import { useFieldAuth } from "../auth";
 import { fieldApi, normalizeError } from "../api";
+import { SWATCHES } from "../ui";
+
+/** A dashed route through coloured stops: the places a field day covers. */
+function Route() {
+  return (
+    <div className="fv-auth-route" aria-hidden>
+      {SWATCHES.slice(0, 6).map((tone, i) => (
+        <span key={i} style={{ background: tone.bold }} />
+      ))}
+    </div>
+  );
+}
 
 function Mark() {
   return (
@@ -45,30 +57,35 @@ export function FieldLogin() {
 
   return (
     <main className="fv-auth">
-      <Mark />
-      <h1>Sign in to log your visits</h1>
-      <p className="lead">Use the account a manager approved for you.</p>
-      <form onSubmit={submit} className="fv-form" noValidate>
-        <ErrorNotice error={error} compact />
-        <TextField
-          name="username"
-          label="Username"
-          autoComplete="username"
-          autoCapitalize="none"
-          required
-          autoFocus
-        />
-        <TextField
-          name="password"
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-        <Button type="submit" size="large" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
-        </Button>
-      </form>
+      <header className="fv-auth-hero">
+        <Mark />
+        <h1>Sign in to log your visits</h1>
+        <p className="lead">Use the account a manager approved for you.</p>
+        <Route />
+      </header>
+      <div className="fv-auth-card">
+        <form onSubmit={submit} className="fv-form" noValidate>
+          <ErrorNotice error={error} compact />
+          <TextField
+            name="username"
+            label="Username"
+            autoComplete="username"
+            autoCapitalize="none"
+            required
+            autoFocus
+          />
+          <TextField
+            name="password"
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+          <Button type="submit" size="large" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </Button>
+        </form>
+      </div>
       <p style={{ marginTop: 28, textAlign: "center" }}>
         New to the field team?{" "}
         <Link component={RouterLink} to="/field/signup" fontWeight={700}>
@@ -122,9 +139,12 @@ export function FieldSignup() {
   if (done)
     return (
       <main className="fv-auth">
-        <Mark />
-        <h1>You’re on the list</h1>
-        <p className="lead">{done}</p>
+        <header className="fv-auth-hero">
+          <Mark />
+          <h1>You’re on the list</h1>
+          <p className="lead">{done}</p>
+          <Route />
+        </header>
         <Button component={RouterLink} to="/field/login" variant="outlined">
           Back to sign in
         </Button>
@@ -139,59 +159,64 @@ export function FieldSignup() {
 
   return (
     <main className="fv-auth">
-      <Mark />
-      <h1>Create your field account</h1>
-      <p className="lead">
-        A manager approves new accounts and adds you to your team.
-      </p>
-      <form onSubmit={submit} className="fv-form" noValidate>
-        <ErrorNotice error={error} compact />
-        <TextField
-          {...field("full_name")}
-          label="Full name"
-          autoComplete="name"
-          required
-        />
-        <TextField
-          {...field("phone")}
-          label="Phone number"
-          type="tel"
-          autoComplete="tel"
-          placeholder="024 123 4567"
-          required
-        />
-        <TextField
-          {...field("email")}
-          label="Email"
-          type="email"
-          autoComplete="email"
-          required
-        />
-        <TextField
-          {...field("username")}
-          label="Username"
-          autoComplete="username"
-          autoCapitalize="none"
-          required
-        />
-        <TextField
-          {...field("password")}
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          required
-        />
-        <TextField
-          {...field("confirm")}
-          label="Repeat password"
-          type="password"
-          autoComplete="new-password"
-          required
-        />
-        <Button type="submit" size="large" disabled={busy}>
-          {busy ? "Creating account…" : "Create account"}
-        </Button>
-      </form>
+      <header className="fv-auth-hero">
+        <Mark />
+        <h1>Create your field account</h1>
+        <p className="lead">
+          A manager approves new accounts and adds you to your team.
+        </p>
+        <Route />
+      </header>
+      <div className="fv-auth-card">
+        <form onSubmit={submit} className="fv-form" noValidate>
+          <ErrorNotice error={error} compact />
+          <TextField
+            {...field("full_name")}
+            label="Full name"
+            autoComplete="name"
+            required
+          />
+          <TextField
+            {...field("phone")}
+            label="Phone number"
+            type="tel"
+            autoComplete="tel"
+            placeholder="024 123 4567"
+            required
+          />
+          <TextField
+            {...field("email")}
+            label="Email"
+            type="email"
+            autoComplete="email"
+            required
+          />
+          <TextField
+            {...field("username")}
+            label="Username"
+            autoComplete="username"
+            autoCapitalize="none"
+            required
+          />
+          <TextField
+            {...field("password")}
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            required
+          />
+          <TextField
+            {...field("confirm")}
+            label="Repeat password"
+            type="password"
+            autoComplete="new-password"
+            required
+          />
+          <Button type="submit" size="large" disabled={busy}>
+            {busy ? "Creating account…" : "Create account"}
+          </Button>
+        </form>
+      </div>
       <p style={{ marginTop: 24, textAlign: "center" }}>
         Already approved?{" "}
         <Link component={RouterLink} to="/field/login" fontWeight={700}>

@@ -11,12 +11,20 @@ import {
   type Outcome,
   type Summary,
 } from "../api";
+import ApartmentOutlined from "@mui/icons-material/ApartmentOutlined";
+import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
+import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
+import HandshakeOutlined from "@mui/icons-material/HandshakeOutlined";
+import InsightsOutlined from "@mui/icons-material/InsightsOutlined";
 import {
   Empty,
   LoadError,
   OUTCOME_TONE,
+  PersonDot,
   RowsSkeleton,
+  SWATCHES,
   Screen,
+  swatchFor,
   useLoad,
 } from "../ui";
 
@@ -32,35 +40,89 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function Ranking({
   title,
   rows,
+  teams = false,
 }: {
   title: string;
   rows: (Summary & { id: number; name: string })[];
+  teams?: boolean;
 }) {
   const top = Math.max(1, ...rows.map((r) => r.visits));
   return (
     <section className="fv-section">
       <h2>{title}</h2>
       <div className="fv-panel">
-        {rows.length === 0 && <Empty title="No one here yet" />}
-        {rows.map((row) => (
-          <div key={row.id} className="fv-row">
-            <div className="fv-row-top">
-              <span className="fv-row-title">{row.name}</span>
-              <span className="fv-row-side">
-                {count(row.visits, "visit")}, {row.deals_won} won
+        {rows.length === 0 && (
+          <Empty title="No one here yet" icon={<InsightsOutlined />} />
+        )}
+        {rows.map((row) => {
+          const tone = swatchFor(
+            teams ? `team-${row.id}-${row.name}` : row.name,
+          );
+          return (
+            <div key={row.id} className="fv-item">
+              {teams ? (
+                <span
+                  className="fv-team-mark"
+                  style={{ background: tone.fill, color: tone.ink }}
+                  aria-hidden
+                >
+                  {row.name.slice(0, 1).toUpperCase()}
+                </span>
+              ) : (
+                <PersonDot name={row.name} size={40} />
+              )}
+              <span style={{ minWidth: 0 }}>
+                <span className="fv-item-line">
+                  <span className="fv-row-title">{row.name}</span>
+                  <span className="fv-row-side">
+                    {count(row.visits, "visit")}, {row.deals_won} won
+                  </span>
+                </span>
+                <span className="fv-meter" aria-hidden>
+                  <span
+                    style={{
+                      width: `${(row.visits / top) * 100}%`,
+                      background: tone.bold,
+                    }}
+                  />
+                </span>
+                <span className="fv-row-meta" style={{ display: "block" }}>
+                  {count(row.organizations, "place")}, {row.new_organizations}{" "}
+                  new, {count(row.proposals_requested, "proposal")} requested
+                </span>
               </span>
             </div>
-            <div className="fv-meter" aria-hidden>
-              <div style={{ width: `${(row.visits / top) * 100}%` }} />
-            </div>
-            <div className="fv-row-meta">
-              {count(row.organizations, "place")}, {row.new_organizations} new,{" "}
-              {count(row.proposals_requested, "proposal")} requested
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
+  );
+}
+
+function Metric({
+  value,
+  label,
+  icon,
+  tone,
+}: {
+  value: string | number;
+  label: string;
+  icon: React.ReactNode;
+  tone: number;
+}) {
+  const swatch = SWATCHES[tone];
+  return (
+    <div className="fv-metric" style={{ background: swatch.fill }}>
+      <span
+        className="fv-metric-icon"
+        style={{ color: swatch.ink }}
+        aria-hidden
+      >
+        {icon}
+      </span>
+      <strong style={{ color: swatch.ink }}>{value}</strong>
+      <span>{label}</span>
+    </div>
   );
 }
 
@@ -140,27 +202,35 @@ export function PerformanceScreen() {
         <RowsSkeleton rows={5} />
       ) : (
         <>
-          <div className="fv-metrics">
-            <div>
-              <strong>{data.totals.visits}</strong>
-              <span>Visits</span>
-            </div>
-            <div>
-              <strong>{data.totals.organizations}</strong>
-              <span>Places reached, {data.totals.new_organizations} new</span>
-            </div>
-            <div>
-              <strong>{data.totals.proposals_requested}</strong>
-              <span>Proposals requested</span>
-            </div>
-            <div>
-              <strong>{data.totals.deals_won}</strong>
-              <span>
-                Deals won
-                {Number(data.totals.deal_value_won) > 0 &&
-                  `, ${formatMoney(data.totals.deal_value_won)}`}
-              </span>
-            </div>
+          <div className="fv-metric-grid">
+            <Metric
+              value={data.totals.visits}
+              label="Visits"
+              icon={<AssignmentOutlined />}
+              tone={0}
+            />
+            <Metric
+              value={data.totals.organizations}
+              label={`Places reached, ${data.totals.new_organizations} new`}
+              icon={<ApartmentOutlined />}
+              tone={1}
+            />
+            <Metric
+              value={data.totals.proposals_requested}
+              label="Proposals requested"
+              icon={<DescriptionOutlined />}
+              tone={2}
+            />
+            <Metric
+              value={data.totals.deals_won}
+              label={
+                Number(data.totals.deal_value_won) > 0
+                  ? `Deals won, ${formatMoney(data.totals.deal_value_won)}`
+                  : "Deals won"
+              }
+              icon={<HandshakeOutlined />}
+              tone={4}
+            />
           </div>
 
           <section className="fv-section">
@@ -174,7 +244,13 @@ export function PerformanceScreen() {
                 {data.daily.map((d) => (
                   <div
                     key={d.date}
-                    className={d.visits ? undefined : "zero"}
+                    className={
+                      !d.visits
+                        ? "zero"
+                        : d.visits === peak
+                          ? "peak"
+                          : undefined
+                    }
                     style={{ height: `${(d.visits / peak) * 100}%` }}
                     title={`${formatDay(d.date)}: ${d.visits}`}
                   />
@@ -190,46 +266,68 @@ export function PerformanceScreen() {
           {outcomes.length > 0 && (
             <section className="fv-section">
               <h2>Outcomes</h2>
-              <div className="fv-panel">
-                {outcomes.map((o) => (
-                  <div key={o} className="fv-row">
-                    <div className="fv-row-top">
-                      <span style={{ fontWeight: 600 }}>{OUTCOMES[o]}</span>
-                      <span className="fv-row-side">
-                        {data.totals.outcomes[o]}
-                      </span>
-                    </div>
-                    <div className="fv-meter" aria-hidden>
-                      <div
-                        style={{
-                          width: `${((data.totals.outcomes[o] ?? 0) / data.totals.visits) * 100}%`,
-                          background: OUTCOME_TONE[o],
-                        }}
+              <div className="fv-panel" style={{ padding: 16 }}>
+                <div className="fv-stack" aria-hidden>
+                  {outcomes.map((o) => (
+                    <span
+                      key={o}
+                      style={{
+                        flex: data.totals.outcomes[o] ?? 0,
+                        background: OUTCOME_TONE[o],
+                      }}
+                    />
+                  ))}
+                </div>
+                <ul className="fv-legend">
+                  {outcomes.map((o) => (
+                    <li key={o}>
+                      <span
+                        className="fv-dot"
+                        style={{ color: OUTCOME_TONE[o] }}
+                        aria-hidden
                       />
-                    </div>
-                  </div>
-                ))}
+                      <span>{OUTCOMES[o]}</span>
+                      <b>{data.totals.outcomes[o]}</b>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </section>
           )}
 
-          {data.teams && <Ranking title="Teams" rows={data.teams} />}
+          {data.teams && <Ranking title="Teams" rows={data.teams} teams />}
           {data.people && <Ranking title="People" rows={data.people} />}
 
           {data.organizations.length > 0 && (
             <section className="fv-section">
               <h2>Most visited</h2>
               <div className="fv-panel">
-                {data.organizations.map((org) => (
+                {data.organizations.map((org, index) => (
                   <RouterLink
                     key={org.id}
                     to={`/field/places/${org.id}`}
-                    className="fv-row"
+                    className="fv-item"
+                    style={{ alignItems: "center" }}
                   >
-                    <div className="fv-row-top">
+                    <span
+                      className="fv-rank"
+                      style={
+                        index < 3
+                          ? {
+                              background: SWATCHES[[2, 0, 1][index]].fill,
+                              color: SWATCHES[[2, 0, 1][index]].ink,
+                            }
+                          : undefined
+                      }
+                    >
+                      {index + 1}
+                    </span>
+                    <span className="fv-item-line">
                       <span className="fv-row-title">{org.name}</span>
-                      <span className="fv-row-side">{org.visits}</span>
-                    </div>
+                      <span className="fv-row-side">
+                        {count(org.visits, "visit")}
+                      </span>
+                    </span>
                   </RouterLink>
                 ))}
               </div>

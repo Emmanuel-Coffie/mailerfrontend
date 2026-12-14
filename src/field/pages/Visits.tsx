@@ -11,6 +11,8 @@ import {
   TextField,
 } from "@mui/material";
 import EditOutlined from "@mui/icons-material/EditOutlined";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
 import { useMe } from "../auth";
 import {
   KINDS,
@@ -27,11 +29,14 @@ import {
 } from "../api";
 import {
   Empty,
+  FaceStack,
   LoadError,
   OutcomeTag,
   PersonDot,
+  PlaceBadge,
   RowsSkeleton,
   Screen,
+  kindTone,
   useLoad,
 } from "../ui";
 import { useNotice } from "../../components/ui";
@@ -44,33 +49,38 @@ export function VisitRow({
   showOrg?: boolean;
 }) {
   return (
-    <RouterLink to={`/field/visits/${visit.id}`} className="fv-row">
-      <div className="fv-row-top">
-        <span className="fv-row-title">
-          {showOrg ? visit.organization.name : PURPOSES[visit.purpose]}
+    <RouterLink to={`/field/visits/${visit.id}`} className="fv-item">
+      <PlaceBadge kind={visit.organization.kind} size={42} />
+      <span style={{ minWidth: 0 }}>
+        <span className="fv-item-line">
+          <span className="fv-row-title">
+            {showOrg ? visit.organization.name : PURPOSES[visit.purpose]}
+          </span>
+          <span className="fv-row-side">{formatDay(visit.visited_at)}</span>
         </span>
-        <span className="fv-row-side">{formatDay(visit.visited_at)}</span>
-      </div>
-      <div
-        className="fv-row-top"
-        style={{ marginTop: 6, alignItems: "center" }}
-      >
-        <span>
+        {showOrg && (
+          <span className="fv-row-meta" style={{ display: "block" }}>
+            {PURPOSES[visit.purpose]}
+            {visit.mode === "team" && visit.team
+              ? `, ${visit.team.name} team`
+              : ""}
+          </span>
+        )}
+        <span className="fv-item-line">
           {visit.is_void ? (
-            <span className="fv-row-meta">Voided</span>
+            <span className="fv-outcome" style={{ color: "#5f6e72" }}>
+              Voided
+            </span>
           ) : (
             <OutcomeTag outcome={visit.outcome} />
           )}
+          <FaceStack
+            names={visit.participants.map((p) => p.name)}
+            max={4}
+            size={26}
+          />
         </span>
-        <span
-          className="fv-faces"
-          aria-label={visit.participants.map((p) => p.name).join(", ")}
-        >
-          {visit.participants.slice(0, 4).map((p) => (
-            <PersonDot key={p.id} name={p.name} size={26} />
-          ))}
-        </span>
-      </div>
+      </span>
     </RouterLink>
   );
 }
@@ -165,7 +175,14 @@ export function Visits() {
         placeholder="Search by place or person met"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
-        slotProps={{ htmlInput: { "aria-label": "Search visits" } }}
+        slotProps={{
+          htmlInput: { "aria-label": "Search visits" },
+          input: {
+            startAdornment: (
+              <SearchOutlined sx={{ color: "var(--color-secondary)", mr: 1 }} />
+            ),
+          },
+        }}
         sx={{ mb: 1.5 }}
       />
       <div className="fv-scroll-chips" role="tablist" aria-label="Which visits">
@@ -185,7 +202,10 @@ export function Visits() {
         <VisitList
           params={params}
           empty={
-            <Empty title={term ? "No visits match" : "No visits here yet"}>
+            <Empty
+              title={term ? "No visits match" : "No visits here yet"}
+              icon={term ? <SearchOutlined /> : <AssignmentOutlined />}
+            >
               {term ? "Try another name." : "Visits you log appear here."}
             </Empty>
           }
@@ -303,7 +323,7 @@ export function VisitDetail() {
     Date.now() - new Date(visit.created_at).getTime() < 86400000;
   return (
     <Screen
-      title={visit.organization.name}
+      title="Visit report"
       back="/field/visits"
       action={
         visit.can_edit ? (
@@ -322,13 +342,36 @@ export function VisitDetail() {
           This report was voided: {visit.void_reason}
         </Alert>
       )}
-      <div className="fv-panel" style={{ padding: 16 }}>
-        <div className="fv-row-top" style={{ marginBottom: 14 }}>
-          <OutcomeTag outcome={visit.outcome} />
-          <span className="fv-row-side">
+      <div
+        className="fv-hero"
+        style={{ background: kindTone(visit.organization.kind).fill }}
+      >
+        <PlaceBadge kind={visit.organization.kind} size={52} />
+        <div style={{ minWidth: 0 }}>
+          <RouterLink
+            to={`/field/places/${visit.organization.id}`}
+            className="fv-hero-title"
+          >
+            {visit.organization.name}
+          </RouterLink>
+          <div className="fv-hero-meta">
+            {KINDS[visit.organization.kind]}, {visit.organization.town}
+          </div>
+        </div>
+        <div className="fv-hero-foot">
+          {visit.is_void ? (
+            <span className="fv-outcome" style={{ color: "#5f6e72" }}>
+              Voided
+            </span>
+          ) : (
+            <OutcomeTag outcome={visit.outcome} />
+          )}
+          <span className="fv-hero-meta">
             {formatDay(visit.visited_at)}, {formatTime(visit.visited_at)}
           </span>
         </div>
+      </div>
+      <div className="fv-panel" style={{ padding: 16, marginTop: 10 }}>
         <dl className="fv-facts">
           <div>
             <dt>Purpose</dt>
@@ -336,17 +379,19 @@ export function VisitDetail() {
           </div>
           <div>
             <dt>Interest</dt>
-            <dd>{visit.interest ? `${visit.interest} of 5` : "Not rated"}</dd>
-          </div>
-          <div>
-            <dt>Place</dt>
             <dd>
-              <RouterLink to={`/field/places/${visit.organization.id}`}>
-                {visit.organization.name}
-              </RouterLink>
-              <div className="fv-row-meta">
-                {KINDS[visit.organization.kind]}, {visit.organization.town}
-              </div>
+              {visit.interest ? (
+                <span className="fv-dots" aria-label={`${visit.interest} of 5`}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span
+                      key={n}
+                      className={n <= visit.interest! ? "on" : undefined}
+                    />
+                  ))}
+                </span>
+              ) : (
+                "Not rated"
+              )}
             </dd>
           </div>
           <div>
@@ -424,12 +469,14 @@ export function VisitDetail() {
         </dl>
       </div>
 
-      <section className="fv-section">
-        <h2>History</h2>
-        <div className="fv-panel" style={{ padding: "16px 16px 4px" }}>
-          <History entries={visit.history ?? []} />
-        </div>
-      </section>
+      {visit.history && visit.history.length > 0 && (
+        <section className="fv-section">
+          <h2>History</h2>
+          <div className="fv-panel" style={{ padding: "16px 16px 4px" }}>
+            <History entries={visit.history} />
+          </div>
+        </section>
+      )}
 
       {visit.can_edit && (
         <Button

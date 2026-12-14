@@ -194,7 +194,7 @@ describe("team join requests", () => {
     open("/field/more");
 
     await user.click(
-      await screen.findByRole("button", { name: "Ask to join a team" }),
+      await screen.findByRole("button", { name: /Ask to join a team/ }),
     );
     await user.click(await screen.findByRole("combobox", { name: /Team/ }));
     await user.click(await screen.findByRole("option", { name: /North/ }));

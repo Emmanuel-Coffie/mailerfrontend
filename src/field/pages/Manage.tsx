@@ -1,8 +1,7 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link as RouterLink, useNavigate, useParams } from "react-router-dom";
 import {
   Alert,
-  Badge,
   Button,
   Chip,
   Collapse,
@@ -17,8 +16,21 @@ import {
   TextField,
   useMediaQuery,
 } from "@mui/material";
+import AddOutlined from "@mui/icons-material/AddOutlined";
+import ApartmentOutlined from "@mui/icons-material/ApartmentOutlined";
+import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
+import ErrorOutline from "@mui/icons-material/ErrorOutline";
+import LoginOutlined from "@mui/icons-material/LoginOutlined";
+import ManageAccountsOutlined from "@mui/icons-material/ManageAccountsOutlined";
+import PersonAddAlt1Outlined from "@mui/icons-material/PersonAddAlt1Outlined";
 import ChevronRightOutlined from "@mui/icons-material/ChevronRightOutlined";
 import CloseOutlined from "@mui/icons-material/CloseOutlined";
+import GroupsOutlined from "@mui/icons-material/GroupsOutlined";
+import HistoryOutlined from "@mui/icons-material/HistoryOutlined";
+import HourglassTopOutlined from "@mui/icons-material/HourglassTopOutlined";
+import InsightsOutlined from "@mui/icons-material/InsightsOutlined";
+import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
+import PeopleAltOutlined from "@mui/icons-material/PeopleAltOutlined";
 import { useFieldAuth, useMe } from "../auth";
 import {
   fieldApi,
@@ -32,41 +44,107 @@ import {
 } from "../api";
 import {
   Empty,
+  FaceStack,
   LoadError,
   PersonDot,
   RowsSkeleton,
   Screen,
+  SWATCHES,
+  swatchFor,
   useLoad,
 } from "../ui";
 import { useNotice } from "../../components/ui";
 
-function LinkRow({
+function Tile({
   to,
+  icon,
   title,
   meta,
-  badge,
+  count,
+  tone,
 }: {
   to: string;
+  icon: ReactNode;
   title: string;
   meta: string;
-  badge?: number;
+  count?: number;
+  tone: number;
 }) {
+  const swatch = SWATCHES[tone];
   return (
-    <RouterLink
-      to={to}
-      className="fv-row fv-row-top"
-      style={{ alignItems: "center" }}
-    >
-      <span>
-        <span className="fv-row-title">{title}</span>
-        <span className="fv-row-meta" style={{ display: "block" }}>
-          {meta}
+    <RouterLink to={to} className="fv-tile">
+      <span
+        className="fv-tile-icon"
+        style={{ background: swatch.fill, color: swatch.ink }}
+        aria-hidden
+      >
+        {icon}
+      </span>
+      <span className="fv-tile-title">{title}</span>
+      <span className="fv-tile-meta">{meta}</span>
+      {count ? (
+        <span className="fv-tile-count" aria-label={`${count} waiting`}>
+          {count}
+        </span>
+      ) : null}
+    </RouterLink>
+  );
+}
+
+function TeamCard({
+  team,
+  me,
+  link,
+}: {
+  team: Team;
+  me: number;
+  link: boolean;
+}) {
+  const tone = swatchFor(`team-${team.id}-${team.name}`);
+  const lead = team.members.find((m) => m.is_lead);
+  const youLead = lead?.id === me;
+  const body = (
+    <>
+      <span className="fv-team-band" style={{ background: tone.bold }} />
+      <span className="fv-team-head">
+        <span
+          className="fv-team-mark"
+          style={{ background: tone.fill, color: tone.ink }}
+          aria-hidden
+        >
+          {team.name.slice(0, 1).toUpperCase()}
+        </span>
+        <span style={{ minWidth: 0, flex: 1 }}>
+          <span className="fv-team-name">{team.name}</span>
+          {team.description && (
+            <span className="fv-team-desc">{team.description}</span>
+          )}
+        </span>
+        {youLead && (
+          <span
+            className="fv-pill"
+            style={{ background: tone.fill, color: tone.ink }}
+          >
+            You lead
+          </span>
+        )}
+      </span>
+      <span className="fv-team-foot">
+        <FaceStack names={team.members.map((m) => m.name)} size={30} />
+        <span className="fv-team-count">
+          {team.members.length}{" "}
+          {team.members.length === 1 ? "member" : "members"}
+          {lead && !youLead ? `, led by ${lead.name.split(" ")[0]}` : ""}
         </span>
       </span>
-      <Badge color="error" badgeContent={badge} sx={{ mr: 1 }}>
-        <ChevronRightOutlined color="action" />
-      </Badge>
+    </>
+  );
+  return link ? (
+    <RouterLink to={`/field/teams/${team.id}`} className="fv-team">
+      {body}
     </RouterLink>
+  ) : (
+    <div className="fv-team">{body}</div>
   );
 }
 
@@ -92,88 +170,120 @@ export function More() {
   const mine = (teams.data ?? []).filter((t) =>
     t.members.some((m) => m.id === me.id),
   );
+  const leads = mine.filter((t) =>
+    t.members.some((m) => m.id === me.id && m.is_lead),
+  ).length;
+  const tone = swatchFor(me.name);
 
   return (
     <Screen title="Team">
-      <div
-        className="fv-panel"
-        style={{ padding: 16, display: "flex", gap: 12, alignItems: "center" }}
-      >
-        <PersonDot name={me.name} size={46} />
-        <div style={{ minWidth: 0 }}>
-          <div className="fv-row-title">{me.name}</div>
-          <div className="fv-row-meta">
-            {me.is_manager ? "Field manager" : "Field staff"}, signed in as{" "}
-            {me.username}
+      <div className="fv-me">
+        <div
+          className="fv-me-top"
+          style={{ background: tone.fill, color: tone.ink }}
+        >
+          <PersonDot name={me.name} size={64} />
+          <div style={{ minWidth: 0 }}>
+            <div className="fv-me-name">{me.name}</div>
+            <div className="fv-me-role">
+              <span className="fv-pill" style={{ background: "#fff" }}>
+                {me.is_manager ? "Field manager" : "Field staff"}
+              </span>
+              <span>@{me.username}</span>
+            </div>
           </div>
         </div>
+        <dl className="fv-me-stats">
+          <div>
+            <dt>Teams</dt>
+            <dd>{teams.data ? mine.length : "–"}</dd>
+          </div>
+          <div>
+            <dt>Leading</dt>
+            <dd>{teams.data ? leads : "–"}</dd>
+          </div>
+        </dl>
       </div>
 
       <section className="fv-section">
-        <div className="fv-panel">
-          <LinkRow
-            to="/field/performance"
-            title="Performance"
-            meta="Visits, places reached and deals for you and your teams"
-          />
+        <h2>Your teams</h2>
+        {teams.error && <LoadError error={teams.error} retry={teams.retry} />}
+        {!teams.data && !teams.error && (
+          <div className="fv-panel">
+            <RowsSkeleton rows={2} />
+          </div>
+        )}
+        <div className="fv-team-list">
+          {teams.data && mine.length === 0 && me.is_manager && (
+            <div className="fv-panel">
+              <Empty title="You are not on a team yet">
+                Add yourself to a team under Teams.
+              </Empty>
+            </div>
+          )}
+          {mine.map((team) => (
+            <TeamCard
+              key={team.id}
+              team={team}
+              me={me.id}
+              link={me.is_manager}
+            />
+          ))}
+          {!me.is_manager && teams.data && (
+            <JoinTeam
+              memberOf={mine.map((t) => t.id)}
+              hasTeams={mine.length > 0}
+            />
+          )}
         </div>
       </section>
 
       <section className="fv-section">
-        <h2>Your teams</h2>
-        <div className="fv-panel">
-          {teams.error && <LoadError error={teams.error} retry={teams.retry} />}
-          {!teams.data && !teams.error && <RowsSkeleton rows={1} />}
-          {teams.data && mine.length === 0 && (
-            <Empty title="You are not on a team yet">
-              {me.is_manager
-                ? "Add yourself to a team under Teams."
-                : "Ask to join one below, or a manager can add you."}
-            </Empty>
+        <h2>{me.is_manager ? "Manage" : "Shortcuts"}</h2>
+        <div className={me.is_manager ? "fv-tiles" : "fv-tiles fv-tiles-one"}>
+          <Tile
+            to="/field/performance"
+            icon={<InsightsOutlined />}
+            title="Performance"
+            meta="Visits, places and deals"
+            tone={1}
+          />
+          {me.is_manager && (
+            <>
+              <Tile
+                to="/field/people"
+                icon={<PeopleAltOutlined />}
+                title="People"
+                meta="Sign-ups, roles, access"
+                count={pending.data?.length}
+                tone={4}
+              />
+              <Tile
+                to="/field/teams"
+                icon={<GroupsOutlined />}
+                title="Teams"
+                meta="Members and join requests"
+                count={joins.data?.length}
+                tone={0}
+              />
+              <Tile
+                to="/field/audit"
+                icon={<HistoryOutlined />}
+                title="Audit log"
+                meta="Every sign-in and change"
+                tone={3}
+              />
+            </>
           )}
-          {mine.map((team) => (
-            <div key={team.id} className="fv-row">
-              <div className="fv-row-title">{team.name}</div>
-              <div className="fv-row-meta">
-                {team.members
-                  .map((m) => (m.is_lead ? `${m.name} (lead)` : m.name))
-                  .join(", ")}
-              </div>
-            </div>
-          ))}
         </div>
-        {!me.is_manager && <JoinTeam memberOf={mine.map((t) => t.id)} />}
       </section>
 
-      {me.is_manager && (
-        <section className="fv-section">
-          <h2>Manage</h2>
-          <div className="fv-panel">
-            <LinkRow
-              to="/field/people"
-              title="People"
-              meta="Approve sign-ups, roles and access"
-              badge={pending.data?.length || undefined}
-            />
-            <LinkRow
-              to="/field/teams"
-              title="Teams"
-              meta="Create teams, choose members and answer join requests"
-              badge={joins.data?.length || undefined}
-            />
-            <LinkRow
-              to="/field/audit"
-              title="Audit log"
-              meta="Every sign-in and change, with who and when"
-            />
-          </div>
-        </section>
-      )}
-
       <Button
-        variant="outlined"
+        variant="text"
+        color="inherit"
         fullWidth
-        sx={{ mt: 3 }}
+        startIcon={<LogoutOutlined />}
+        className="fv-signout"
         onClick={() => {
           logout();
           navigate("/field/login", { replace: true });
@@ -188,7 +298,13 @@ export function More() {
 const RECENT_DAYS = 14;
 
 /** Staff: ask to join a team, follow requests, cancel one still waiting. */
-function JoinTeam({ memberOf }: { memberOf: number[] }) {
+function JoinTeam({
+  memberOf,
+  hasTeams,
+}: {
+  memberOf: number[];
+  hasTeams: boolean;
+}) {
   const notify = useNotice();
   const requests = useLoad(() => fieldApi.joinRequests(), []);
   const [open, setOpen] = useState(false);
@@ -253,47 +369,48 @@ function JoinTeam({ memberOf }: { memberOf: number[] }) {
       {requests.error && (
         <LoadError error={requests.error} retry={requests.retry} />
       )}
-      {(waiting.length > 0 || declined.length > 0) && (
-        <div className="fv-panel" style={{ marginTop: 10 }}>
-          {waiting.map((r) => (
-            <div
-              key={r.id}
-              className="fv-row fv-row-top"
-              style={{ alignItems: "center" }}
-            >
-              <span style={{ minWidth: 0 }}>
-                <span className="fv-row-title" style={{ display: "block" }}>
-                  {r.team.name}
-                </span>
-                <span className="fv-row-meta">
-                  Waiting for a manager, asked {formatDay(r.created_at)}
-                </span>
+      {waiting.map((r) => (
+        <div key={r.id} className="fv-team fv-team-waiting">
+          <span className="fv-team-head">
+            <span className="fv-team-mark fv-team-mark-wait" aria-hidden>
+              <HourglassTopOutlined fontSize="small" />
+            </span>
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span className="fv-team-name">{r.team.name}</span>
+              <span className="fv-team-desc">
+                Waiting for a manager, asked {formatDay(r.created_at)}
               </span>
-              <Button variant="text" onClick={() => cancel(r)}>
-                Cancel
-              </Button>
-            </div>
-          ))}
-          {declined.map((r) => (
-            <div key={r.id} className="fv-row">
-              <div className="fv-row-title">{r.team.name}</div>
-              <div className="fv-row-meta">
-                Not approved
-                {r.decided_by ? ` by ${r.decided_by.name}` : ""}
-                {r.reason ? `: ${r.reason}` : "."} You can ask again.
-              </div>
-            </div>
-          ))}
+            </span>
+            <Button variant="text" size="small" onClick={() => cancel(r)}>
+              Cancel
+            </Button>
+          </span>
         </div>
-      )}
-      <Button
-        variant="outlined"
-        fullWidth
-        sx={{ mt: 1.5 }}
+      ))}
+      {declined.map((r) => (
+        <div key={r.id} className="fv-team-note" role="status">
+          <strong>{r.team.name}: not approved</strong>
+          {r.decided_by ? ` by ${r.decided_by.name}` : ""}
+          {r.reason ? `. ${r.reason}` : "."} You can ask again.
+        </div>
+      ))}
+      <button
+        type="button"
+        className="fv-team-add"
         onClick={() => setOpen(true)}
       >
-        Ask to join a team
-      </Button>
+        <span className="fv-team-add-icon" aria-hidden>
+          <AddOutlined />
+        </span>
+        <span>
+          <span className="fv-team-name">Ask to join a team</span>
+          <span className="fv-team-desc">
+            {hasTeams
+              ? "Work with another group too"
+              : "You are not on a team yet. Pick one and a manager will approve it."}
+          </span>
+        </span>
+      </button>
 
       <Dialog open={open} onClose={close} fullWidth>
         <form onSubmit={send}>
@@ -803,6 +920,7 @@ export function People() {
         {people.data && shown.length === 0 && (
           <Empty
             title={tab === "pending" ? "No one is waiting" : "No one here"}
+            icon={<PeopleAltOutlined />}
           >
             {tab === "pending"
               ? "New sign-ups from /field/signup appear here for approval."
@@ -813,42 +931,62 @@ export function People() {
           <button
             key={person.id}
             type="button"
-            className="fv-row fv-row-top"
+            className="fv-item fv-item-button"
             onClick={() => setOpen(person)}
-            style={{
-              width: "100%",
-              background: "none",
-              border: 0,
-              borderBottom: "1px solid var(--color-subtle)",
-              textAlign: "left",
-              cursor: "pointer",
-              alignItems: "center",
-              font: "inherit",
-            }}
           >
-            <span
-              style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                minWidth: 0,
-              }}
-            >
-              <PersonDot name={person.name} />
-              <span style={{ minWidth: 0 }}>
-                <span className="fv-row-title" style={{ display: "block" }}>
-                  {person.name}
-                </span>
-                <span className="fv-row-meta">
-                  {person.role === "manager" ? "Manager" : "Staff"}
-                  {person.teams.length
-                    ? `, ${person.teams.map((t) => t.name).join(", ")}`
-                    : ""}
-                  {person.mailer_access ? ", Mailer access" : ""}
-                </span>
+            <PersonDot name={person.name} size={42} />
+            <span style={{ minWidth: 0 }}>
+              <span className="fv-item-line">
+                <span className="fv-row-title">{person.name}</span>
+                <ChevronRightOutlined color="action" />
               </span>
+              <span className="fv-tags">
+                <span
+                  className="fv-pill"
+                  style={
+                    person.role === "manager"
+                      ? { background: SWATCHES[3].fill, color: SWATCHES[3].ink }
+                      : { background: SWATCHES[0].fill, color: SWATCHES[0].ink }
+                  }
+                >
+                  {person.role === "manager" ? "Manager" : "Staff"}
+                </span>
+                {person.mailer_access && (
+                  <span
+                    className="fv-pill"
+                    style={{
+                      background: SWATCHES[1].fill,
+                      color: SWATCHES[1].ink,
+                    }}
+                  >
+                    Mailer access
+                  </span>
+                )}
+                {person.teams.map((t) => {
+                  const tone = swatchFor(`team-${t.id}-${t.name}`);
+                  return (
+                    <span
+                      key={t.id}
+                      className="fv-pill fv-pill-outline"
+                      style={{ color: tone.ink, borderColor: tone.fill }}
+                    >
+                      <span
+                        className="fv-dot"
+                        style={{ color: tone.bold }}
+                        aria-hidden
+                      />
+                      {t.name}
+                      {t.is_lead ? " (lead)" : ""}
+                    </span>
+                  );
+                })}
+              </span>
+              {person.status === "pending" && (
+                <span className="fv-row-meta" style={{ display: "block" }}>
+                  Signed up {formatDay(person.created_at)}. Tap to approve.
+                </span>
+              )}
             </span>
-            <ChevronRightOutlined color="action" />
           </button>
         ))}
       </div>
@@ -907,22 +1045,54 @@ export function Teams() {
         {teams.error && <LoadError error={teams.error} retry={teams.retry} />}
         {!teams.data && !teams.error && <RowsSkeleton />}
         {teams.data?.length === 0 && (
-          <Empty title="No teams yet">
+          <Empty title="No teams yet" icon={<GroupsOutlined />}>
             Create a team, then add people to it.
           </Empty>
         )}
-        {teams.data?.map((team) => (
-          <LinkRow
-            key={team.id}
-            to={`/field/teams/${team.id}`}
-            title={team.is_active ? team.name : `${team.name} (inactive)`}
-            meta={
-              team.members.length
-                ? team.members.map((m) => m.name).join(", ")
-                : "No members yet"
-            }
-          />
-        ))}
+        {teams.data?.map((team) => {
+          const tone = swatchFor(`team-${team.id}-${team.name}`);
+          return (
+            <RouterLink
+              key={team.id}
+              to={`/field/teams/${team.id}`}
+              className="fv-item"
+              style={{
+                alignItems: "center",
+                opacity: team.is_active ? 1 : 0.6,
+              }}
+            >
+              <span
+                className="fv-team-mark"
+                style={{ background: tone.fill, color: tone.ink }}
+                aria-hidden
+              >
+                {team.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span style={{ minWidth: 0 }}>
+                <span className="fv-item-line">
+                  <span className="fv-row-title">
+                    {team.is_active ? team.name : `${team.name} (inactive)`}
+                  </span>
+                  <ChevronRightOutlined color="action" />
+                </span>
+                <span className="fv-item-line">
+                  {team.members.length ? (
+                    <FaceStack
+                      names={team.members.map((m) => m.name)}
+                      size={26}
+                    />
+                  ) : (
+                    <span className="fv-row-meta">No members yet</span>
+                  )}
+                  <span className="fv-row-meta">
+                    {team.members.length}{" "}
+                    {team.members.length === 1 ? "member" : "members"}
+                  </span>
+                </span>
+              </span>
+            </RouterLink>
+          );
+        })}
       </div>
       <Dialog open={creating} onClose={() => setCreating(false)} fullWidth>
         <form onSubmit={create}>
@@ -994,12 +1164,30 @@ export function TeamDetail() {
   );
 
   return (
-    <Screen title={t.name} back="/field/teams">
-      {t.description && (
-        <p className="fv-row-meta" style={{ marginTop: -4 }}>
-          {t.description}
-        </p>
-      )}
+    <Screen title="Team" back="/field/teams">
+      <div
+        className="fv-hero"
+        style={{ background: swatchFor(`team-${t.id}-${t.name}`).fill }}
+      >
+        <span
+          className="fv-team-mark fv-team-mark-lg"
+          style={{ color: swatchFor(`team-${t.id}-${t.name}`).ink }}
+          aria-hidden
+        >
+          {t.name.slice(0, 1).toUpperCase()}
+        </span>
+        <div style={{ minWidth: 0 }}>
+          <div className="fv-hero-title">
+            {t.name}
+            {t.is_active ? "" : " (inactive)"}
+          </div>
+          <div className="fv-hero-meta">
+            {t.description ||
+              `${t.members.length} ${t.members.length === 1 ? "member" : "members"}`}
+          </div>
+        </div>
+      </div>
+      <div style={{ height: 10 }} />
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
@@ -1007,7 +1195,9 @@ export function TeamDetail() {
       )}
       <div className="fv-panel">
         {t.members.length === 0 && (
-          <Empty title="No members yet">Add people below.</Empty>
+          <Empty title="No members yet" icon={<GroupsOutlined />}>
+            Add people below.
+          </Empty>
         )}
         {t.members.map((m) => (
           <div
@@ -1023,7 +1213,7 @@ export function TeamDetail() {
                 minWidth: 0,
               }}
             >
-              <PersonDot name={m.name} />
+              <PersonDot name={m.name} size={38} />
               <span>
                 <span className="fv-row-title" style={{ display: "block" }}>
                   {m.name}
@@ -1167,13 +1357,42 @@ const ACTION_LABEL: Record<string, string> = {
   "team.join_declined": "Declined a join request",
 };
 
+function auditLook(action: string) {
+  const group = action.split(".")[0];
+  const failed = action === "login.failed" || action === "login.refused";
+  const map: Record<string, [number, React.ReactNode]> = {
+    login: [1, <LoginOutlined fontSize="small" />],
+    account: [4, <PersonAddAlt1Outlined fontSize="small" />],
+    person: [3, <ManageAccountsOutlined fontSize="small" />],
+    visit: [2, <AssignmentOutlined fontSize="small" />],
+    organization: [6, <ApartmentOutlined fontSize="small" />],
+    team: [0, <GroupsOutlined fontSize="small" />],
+  };
+  const [tone, icon] = map[group] ?? [7, <HistoryOutlined fontSize="small" />];
+  if (failed)
+    return {
+      fill: "#f8dddb",
+      ink: "#9b2c2c",
+      icon: <ErrorOutline fontSize="small" />,
+    };
+  return { ...SWATCHES[tone], icon };
+}
+
 function AuditRow({ entry }: { entry: AuditEntry }) {
   const [open, setOpen] = useState(false);
   const changes = Object.entries(entry.changes);
   const detailed =
     changes.length > 0 || entry.reason || entry.ip || entry.user_agent;
+  const look = auditLook(entry.action);
   return (
-    <div className="fv-row">
+    <div className="fv-row fv-audit">
+      <span
+        className="fv-audit-icon"
+        style={{ background: look.fill, color: look.ink }}
+        aria-hidden
+      >
+        {look.icon}
+      </span>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

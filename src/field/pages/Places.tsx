@@ -22,7 +22,21 @@ import {
   type Organization,
   type OrganizationInput,
 } from "../api";
-import { Empty, LoadError, RowsSkeleton, Screen, useLoad } from "../ui";
+import ApartmentOutlined from "@mui/icons-material/ApartmentOutlined";
+import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
+import EmailOutlined from "@mui/icons-material/EmailOutlined";
+import PhoneOutlined from "@mui/icons-material/PhoneOutlined";
+import SearchOutlined from "@mui/icons-material/SearchOutlined";
+import {
+  Empty,
+  LoadError,
+  PlaceBadge,
+  RowsSkeleton,
+  Screen,
+  SectionHead,
+  kindTone,
+  useLoad,
+} from "../ui";
 import { VisitList } from "./Visits";
 import { useNotice } from "../../components/ui";
 
@@ -209,10 +223,19 @@ export function Places() {
       >
         <TextField
           type="search"
-          placeholder="Search name, town or contact"
+          placeholder="Search places"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          slotProps={{ htmlInput: { "aria-label": "Search places" } }}
+          slotProps={{
+            htmlInput: { "aria-label": "Search places" },
+            input: {
+              startAdornment: (
+                <SearchOutlined
+                  sx={{ color: "var(--color-secondary)", mr: 1 }}
+                />
+              ),
+            },
+          }}
         />
         <TextField
           select
@@ -233,26 +256,45 @@ export function Places() {
         </TextField>
       </div>
       <div className="fv-panel">
-        {rows.map((org) => (
-          <RouterLink
-            key={org.id}
-            to={`/field/places/${org.id}`}
-            className="fv-row"
-          >
-            <div className="fv-row-top">
-              <span className="fv-row-title">{org.name}</span>
-              <span className="fv-row-side">
-                {org.visit_count} {org.visit_count === 1 ? "visit" : "visits"}
+        {rows.map((org) => {
+          const tone = kindTone(org.kind);
+          return (
+            <RouterLink
+              key={org.id}
+              to={`/field/places/${org.id}`}
+              className="fv-item"
+            >
+              <PlaceBadge kind={org.kind} size={42} />
+              <span style={{ minWidth: 0 }}>
+                <span className="fv-item-line">
+                  <span className="fv-row-title">{org.name}</span>
+                  <span
+                    className="fv-count"
+                    style={
+                      org.visit_count
+                        ? { background: tone.fill, color: tone.ink }
+                        : {
+                            background: "var(--color-subtle)",
+                            color: "var(--color-secondary)",
+                          }
+                    }
+                    aria-label={`${org.visit_count} ${org.visit_count === 1 ? "visit" : "visits"}`}
+                  >
+                    {org.visit_count}
+                  </span>
+                </span>
+                <span className="fv-row-meta" style={{ display: "block" }}>
+                  {org.town}, {org.region}
+                </span>
+                <span className="fv-row-meta" style={{ display: "block" }}>
+                  {org.last_visit_at
+                    ? `Last visit ${formatDay(org.last_visit_at)}`
+                    : "Not visited yet"}
+                </span>
               </span>
-            </div>
-            <div className="fv-row-meta">
-              {org.town}, {org.region}
-              {org.last_visit_at
-                ? `. Last visit ${formatDay(org.last_visit_at)}`
-                : ". Not visited yet"}
-            </div>
-          </RouterLink>
-        ))}
+            </RouterLink>
+          );
+        })}
         {state.loading && <RowsSkeleton rows={rows.length ? 1 : 5} />}
         {state.error && (
           <LoadError
@@ -261,7 +303,10 @@ export function Places() {
           />
         )}
         {!state.loading && !state.error && rows.length === 0 && (
-          <Empty title={term || region ? "No places match" : "No places yet"}>
+          <Empty
+            title={term || region ? "No places match" : "No places yet"}
+            icon={term || region ? <SearchOutlined /> : <ApartmentOutlined />}
+          >
             Add the companies and institutions your team visits.
           </Empty>
         )}
@@ -331,72 +376,66 @@ export function PlaceDetail() {
         ) : undefined
       }
     >
-      <div className="fv-panel" style={{ padding: 16 }}>
-        <dl className="fv-facts">
-          <div>
-            <dt>Type</dt>
-            <dd>{KINDS[org.kind]}</dd>
+      <div className="fv-hero" style={{ background: kindTone(org.kind).fill }}>
+        <PlaceBadge kind={org.kind} size={52} />
+        <div style={{ minWidth: 0 }}>
+          <div className="fv-hero-title">{KINDS[org.kind]}</div>
+          <div className="fv-hero-meta">
+            {org.town}, {org.region}
+            {org.sector ? `. ${org.sector}` : ""}
           </div>
+        </div>
+        <div className="fv-hero-stats">
           <div>
-            <dt>Where</dt>
-            <dd>
-              {org.town}
-              <div className="fv-row-meta">{org.region}</div>
-            </dd>
+            <b>{org.visit_count}</b>
+            <span>{org.visit_count === 1 ? "visit" : "visits"}</span>
           </div>
-          {org.sector && (
-            <div>
-              <dt>Sector</dt>
-              <dd>{org.sector}</dd>
-            </div>
-          )}
-          <div>
-            <dt>Visits</dt>
-            <dd>
-              {org.visit_count}
-              {org.last_visit_at && (
-                <div className="fv-row-meta">
-                  Last {formatDay(org.last_visit_at)}
-                </div>
-              )}
-            </dd>
+          <div style={{ gridColumn: "span 2" }}>
+            <b style={{ fontSize: 16, lineHeight: "24px" }}>
+              {org.last_visit_at ? formatDay(org.last_visit_at) : "Not yet"}
+            </b>
+            <span>last visit</span>
           </div>
-          {org.address && (
-            <div className="wide">
-              <dt>Address</dt>
-              <dd>{org.address}</dd>
-            </div>
-          )}
-          {(contact || org.contact_phone || org.contact_email) && (
-            <div className="wide">
-              <dt>Contact</dt>
-              <dd>
-                {contact}
-                <div className="fv-chips" style={{ marginTop: 6 }}>
-                  {org.contact_phone && (
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      href={`tel:${org.contact_phone.replace(/\s/g, "")}`}
-                    >
-                      Call {org.contact_phone}
-                    </Button>
-                  )}
-                  {org.contact_email && (
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      href={`mailto:${org.contact_email}`}
-                    >
-                      Email
-                    </Button>
-                  )}
-                </div>
-              </dd>
-            </div>
-          )}
-        </dl>
+        </div>
       </div>
+      {(contact || org.contact_phone || org.contact_email || org.address) && (
+        <div className="fv-panel fv-contact">
+          {contact && (
+            <div>
+              <div className="fv-row-meta">Contact</div>
+              <div className="fv-row-title">{contact}</div>
+            </div>
+          )}
+          {org.address && (
+            <div>
+              <div className="fv-row-meta">Address</div>
+              <div style={{ fontWeight: 600 }}>{org.address}</div>
+            </div>
+          )}
+          {(org.contact_phone || org.contact_email) && (
+            <div className="fv-contact-actions">
+              {org.contact_phone && (
+                <Button
+                  variant="outlined"
+                  startIcon={<PhoneOutlined />}
+                  href={`tel:${org.contact_phone.replace(/\s/g, "")}`}
+                >
+                  Call {org.contact_phone}
+                </Button>
+              )}
+              {org.contact_email && (
+                <Button
+                  variant="outlined"
+                  startIcon={<EmailOutlined />}
+                  href={`mailto:${org.contact_email}`}
+                >
+                  Email
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       <div style={{ marginTop: 14 }}>
         <Button
           component={RouterLink}
@@ -409,11 +448,18 @@ export function PlaceDetail() {
         </Button>
       </div>
       <section className="fv-section">
-        <h2>Visits</h2>
+        <SectionHead title="Visits here" />
         <VisitList
           params={{ organization: org.id }}
           showOrg={false}
-          empty={<Empty title="No visits you can see yet" />}
+          empty={
+            <Empty
+              title="No visits you can see yet"
+              icon={<AssignmentOutlined />}
+            >
+              Log the first one with the button above.
+            </Empty>
+          }
         />
       </section>
       {editing && (

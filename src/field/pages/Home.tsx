@@ -4,7 +4,10 @@ import { Button } from "@mui/material";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import { useMe } from "../auth";
 import { daysAgo, fieldApi, formatDay, isoDate, type Visit } from "../api";
-import { Empty, LoadError, OutcomeTag, RowsSkeleton, useLoad } from "../ui";
+import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
+import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
+import { Empty, LoadError, RowsSkeleton, SectionHead, useLoad } from "../ui";
+import { VisitRow } from "./Visits";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -15,25 +18,53 @@ function greeting() {
       : "Good evening";
 }
 
+const DUE_TONE = {
+  overdue: { fill: "#f8dddb", ink: "#9b2c2c" },
+  today: { fill: "#f6e5c8", ink: "#6b4410" },
+  later: { fill: "#d5ebe6", ink: "#1d4f4b" },
+};
+
+function inDays(due: string) {
+  const start = new Date(isoDate(new Date()) + "T00:00:00").getTime();
+  const days = Math.round(
+    (new Date(due + "T00:00:00").getTime() - start) / 86_400_000,
+  );
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
+}
+
 export function FollowUpRow({ visit }: { visit: Visit }) {
   const today = isoDate(new Date());
   const due = visit.follow_up_on!;
-  const overdue = due < today;
+  const state = due < today ? "overdue" : due === today ? "today" : "later";
+  const tone = DUE_TONE[state];
+  const date = new Date(due + "T00:00:00");
   return (
-    <RouterLink to={`/field/visits/${visit.id}`} className="fv-row">
-      <div className="fv-row-top">
-        <span className="fv-row-title">{visit.organization.name}</span>
-        <span className={overdue ? "fv-overdue" : "fv-row-side"}>
-          {due === today
-            ? "Today"
-            : overdue
-              ? `Overdue since ${formatDay(due)}`
-              : formatDay(due)}
+    <RouterLink to={`/field/visits/${visit.id}`} className="fv-item">
+      <span
+        className="fv-date-tile"
+        style={{ background: tone.fill, color: tone.ink }}
+        aria-hidden
+      >
+        <b>{date.getDate()}</b>
+        <small>
+          {date.toLocaleDateString(undefined, { month: "short" }).toUpperCase()}
+        </small>
+      </span>
+      <span style={{ minWidth: 0 }}>
+        <span className="fv-item-line">
+          <span className="fv-row-title">{visit.organization.name}</span>
+          <span className="fv-due" style={{ color: tone.ink }}>
+            {state === "today"
+              ? "Today"
+              : state === "overdue"
+                ? "Overdue"
+                : inDays(due)}
+          </span>
         </span>
-      </div>
-      <div className="fv-row-meta">
-        {visit.next_step || "Follow up on the last visit"}
-      </div>
+        <span className="fv-row-meta" style={{ display: "block" }}>
+          {visit.next_step || "Follow up on the last visit"}
+        </span>
+      </span>
     </RouterLink>
   );
 }
@@ -120,14 +151,17 @@ export function Home() {
       </div>
 
       <section className="fv-section">
-        <h2>Follow-ups</h2>
+        <SectionHead title="Follow-ups" />
         <div className="fv-panel">
           {followUps.error ? (
             <LoadError error={followUps.error} retry={followUps.retry} />
           ) : !followUps.data ? (
             <RowsSkeleton rows={2} />
           ) : followUps.data.length === 0 ? (
-            <Empty title="Nothing to follow up">
+            <Empty
+              title="Nothing to follow up"
+              icon={<EventAvailableOutlined />}
+            >
               Add a follow-up date when you log a visit and it shows here.
             </Empty>
           ) : (
@@ -139,34 +173,20 @@ export function Home() {
       </section>
 
       <section className="fv-section">
-        <h2>Your latest visits</h2>
+        <SectionHead title="Your latest visits" to="/field/visits" />
         <div className="fv-panel">
           {recent.error ? (
             <LoadError error={recent.error} retry={recent.retry} />
           ) : !recent.data ? (
             <RowsSkeleton rows={2} />
           ) : recent.data.results.length === 0 ? (
-            <Empty title="No visits yet">
+            <Empty title="No visits yet" icon={<AssignmentOutlined />}>
               Your first visit report will appear here.
             </Empty>
           ) : (
-            recent.data.results.slice(0, 3).map((visit) => (
-              <RouterLink
-                key={visit.id}
-                to={`/field/visits/${visit.id}`}
-                className="fv-row"
-              >
-                <div className="fv-row-top">
-                  <span className="fv-row-title">
-                    {visit.organization.name}
-                  </span>
-                  <span className="fv-row-side">
-                    {formatDay(visit.visited_at)}
-                  </span>
-                </div>
-                <OutcomeTag outcome={visit.outcome} />
-              </RouterLink>
-            ))
+            recent.data.results
+              .slice(0, 3)
+              .map((visit) => <VisitRow key={visit.id} visit={visit} />)
           )}
         </div>
       </section>

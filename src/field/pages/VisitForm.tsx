@@ -28,7 +28,36 @@ import {
   DRAFT_PREFIX,
 } from "../api";
 import { OrganizationDialog } from "./Places";
-import { LoadError, RowsSkeleton, Screen } from "../ui";
+import {
+  LoadError,
+  OUTCOME_TONE,
+  PlaceBadge,
+  RowsSkeleton,
+  Screen,
+} from "../ui";
+
+/** One numbered part of the form. */
+function Step({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="fv-step" aria-labelledby={`step-${n}`}>
+      <h2 id={`step-${n}`}>
+        <span className="fv-step-num" aria-hidden>
+          {n}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
 import { useNotice } from "../../components/ui";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -341,6 +370,16 @@ export function VisitForm() {
             aria-checked={value === key}
             variant={value === key ? "filled" : "outlined"}
             className={value === key ? "fv-chip-selected" : undefined}
+            style={
+              name === "outcome"
+                ? value === key
+                  ? {
+                      background: OUTCOME_TONE[key as Outcome],
+                      borderColor: OUTCOME_TONE[key as Outcome],
+                    }
+                  : { color: OUTCOME_TONE[key as Outcome] }
+                : undefined
+            }
             onClick={() => set(name, key as never)}
           />
         ))}
@@ -377,240 +416,252 @@ export function VisitForm() {
         )}
         {error && <Alert severity="error">{error}</Alert>}
 
-        <Autocomplete
-          options={options}
-          value={(form.organization as Organization | null) ?? null}
-          isOptionEqualToValue={(a, b) => a.id === b.id}
-          getOptionLabel={(o) => o.name}
-          filterOptions={(x) => x}
-          onInputChange={(_, value) => setSearch(value)}
-          onChange={(_, value) => set("organization", value)}
-          noOptionsText={
-            search.trim() ? (
-              <Button
-                variant="text"
-                onMouseDown={() => setNewPlace(search.trim())}
-              >
-                Add “{search.trim()}” as a new place
-              </Button>
-            ) : (
-              "Type a name to search"
-            )
-          }
-          renderOption={(props, option) => (
-            <li {...props} key={option.id}>
-              <div>
-                <div style={{ fontWeight: 600 }}>{option.name}</div>
-                <div className="fv-row-meta">
-                  {option.town}, {option.region}
-                  {option.visit_count ? `, ${option.visit_count} visits` : ""}
-                </div>
-              </div>
-            </li>
-          )}
-          renderInput={(props) => (
-            <TextField
-              {...props}
-              label="Place visited"
-              placeholder="Search companies and institutions"
-              error={Boolean(errors.organization)}
-              helperText={
-                errors.organization ||
-                (form.organization ? form.organization.town : "")
-              }
-            />
-          )}
-        />
-        <Button
-          variant="outlined"
-          onClick={() => setNewPlace(search.trim())}
-          sx={{ mt: -1 }}
-        >
-          Add a new place
-        </Button>
-
-        <TextField
-          type="datetime-local"
-          label="When"
-          value={form.visited_at}
-          onChange={(e) => set("visited_at", e.target.value)}
-          error={Boolean(errors.visited_at)}
-          helperText={errors.visited_at}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-
-        <div>
-          <span className="fv-field-label" id="mode-label">
-            Who went?
-          </span>
-          <ToggleButtonGroup
-            exclusive
-            fullWidth
-            value={form.mode}
-            onChange={(_, value) => chooseMode(value)}
-            aria-labelledby="mode-label"
-          >
-            <ToggleButton value="solo">Just me</ToggleButton>
-            <ToggleButton value="team" disabled={myTeams.length === 0}>
-              With my team
-            </ToggleButton>
-          </ToggleButtonGroup>
-          {myTeams.length === 0 && (
-            <p className="fv-row-meta">
-              Team visits open once a manager adds you to a team.
-            </p>
-          )}
-        </div>
-
-        {form.mode === "team" && (
-          <>
-            {myTeams.length > 1 && (
-              <TextField
-                select
-                label="Team"
-                value={form.team ?? ""}
-                onChange={(e) => {
-                  set("team", Number(e.target.value));
-                  set("participants", []);
-                }}
-                error={Boolean(errors.team)}
-                helperText={errors.team}
-              >
-                {myTeams.map((t) => (
-                  <MenuItem key={t.id} value={t.id}>
-                    {t.name}
-                  </MenuItem>
-                ))}
-              </TextField>
-            )}
-            {team && (
-              <div>
-                <span className="fv-field-label">
-                  Who was with you? Everyone ticked gets credit.
-                </span>
-                <div className="fv-chips">
-                  {team.members
-                    .filter((m) => m.id !== (visit?.author.id ?? me.id))
-                    .map((m) => {
-                      const on = form.participants.includes(m.id);
-                      return (
-                        <Chip
-                          key={m.id}
-                          label={m.name}
-                          role="checkbox"
-                          aria-checked={on}
-                          variant={on ? "filled" : "outlined"}
-                          className={on ? "fv-chip-selected" : undefined}
-                          onClick={() => toggleParticipant(m.id)}
-                        />
-                      );
-                    })}
-                </div>
-                {errors.participants && (
-                  <p className="fv-overdue" style={{ fontSize: 13 }}>
-                    {errors.participants}
-                  </p>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
-        {chipGroup("purpose", PURPOSES, form.purpose)}
-        {chipGroup("outcome", OUTCOMES, form.outcome)}
-
-        <div>
-          <span className="fv-field-label" id="interest-label">
-            Their interest
-          </span>
-          <Rating
-            value={form.interest}
-            onChange={(_, value) => set("interest", value)}
-            size="large"
-            aria-labelledby="interest-label"
-            getLabelText={(value) => `${value} out of 5`}
-          />
-        </div>
-
-        <TextField
-          label="Who you met"
-          value={form.met_name}
-          onChange={(e) => set("met_name", e.target.value)}
-        />
-        <TextField
-          label="Their role"
-          placeholder="For example, procurement officer"
-          value={form.met_role}
-          onChange={(e) => set("met_role", e.target.value)}
-        />
-        <TextField
-          label="Notes"
-          multiline
-          minRows={3}
-          value={form.notes}
-          onChange={(e) => set("notes", e.target.value)}
-          slotProps={{ htmlInput: { maxLength: 4000 } }}
-        />
-        <TextField
-          label="Next step"
-          value={form.next_step}
-          onChange={(e) => set("next_step", e.target.value)}
-          slotProps={{ htmlInput: { maxLength: 300 } }}
-        />
-        <TextField
-          type="date"
-          label="Follow up on"
-          value={form.follow_up_on}
-          onChange={(e) => set("follow_up_on", e.target.value)}
-          error={Boolean(errors.follow_up_on)}
-          helperText={errors.follow_up_on}
-          slotProps={{ inputLabel: { shrink: true } }}
-        />
-        <TextField
-          label="Possible deal value (GHS)"
-          inputMode="decimal"
-          value={form.deal_value}
-          onChange={(e) =>
-            set("deal_value", e.target.value.replace(/[^0-9.]/g, ""))
-          }
-          error={Boolean(errors.deal_value)}
-          helperText={errors.deal_value}
-        />
-
-        <div>
-          {form.location ? (
-            <Alert
-              severity="success"
-              action={
-                <button
-                  type="button"
-                  className="fv-link-button"
-                  onClick={() => set("location", null)}
+        <Step n={1} title="Where and when">
+          <Autocomplete
+            options={options}
+            value={(form.organization as Organization | null) ?? null}
+            isOptionEqualToValue={(a, b) => a.id === b.id}
+            getOptionLabel={(o) => o.name}
+            filterOptions={(x) => x}
+            onInputChange={(_, value) => setSearch(value)}
+            onChange={(_, value) => set("organization", value)}
+            noOptionsText={
+              search.trim() ? (
+                <Button
+                  variant="text"
+                  onMouseDown={() => setNewPlace(search.trim())}
                 >
-                  Remove
-                </button>
-              }
-            >
-              Location added (within about {form.location.accuracy} m)
-            </Alert>
-          ) : (
-            <Button
-              variant="outlined"
+                  Add “{search.trim()}” as a new place
+                </Button>
+              ) : (
+                "Type a name to search"
+              )
+            }
+            renderOption={(props, option) => (
+              <li {...props} key={option.id}>
+                <PlaceBadge kind={option.kind} size={34} />
+                <div style={{ marginLeft: 12, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600 }}>{option.name}</div>
+                  <div className="fv-row-meta">
+                    {option.town}, {option.region}
+                    {option.visit_count ? `, ${option.visit_count} visits` : ""}
+                  </div>
+                </div>
+              </li>
+            )}
+            renderInput={(props) => (
+              <TextField
+                {...props}
+                label="Place visited"
+                placeholder="Search companies and institutions"
+                error={Boolean(errors.organization)}
+                helperText={
+                  errors.organization ||
+                  (form.organization ? form.organization.town : "")
+                }
+              />
+            )}
+          />
+          <Button
+            variant="outlined"
+            onClick={() => setNewPlace(search.trim())}
+            sx={{ mt: -1 }}
+          >
+            Add a new place
+          </Button>
+
+          <TextField
+            type="datetime-local"
+            label="When"
+            value={form.visited_at}
+            onChange={(e) => set("visited_at", e.target.value)}
+            error={Boolean(errors.visited_at)}
+            helperText={errors.visited_at}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+        </Step>
+
+        <Step n={2} title="People">
+          <div>
+            <span className="fv-field-label" id="mode-label">
+              Who went?
+            </span>
+            <ToggleButtonGroup
+              exclusive
               fullWidth
-              onClick={locate}
-              disabled={locating}
-              startIcon={
-                locating ? (
-                  <CircularProgress size={18} />
-                ) : (
-                  <MyLocationOutlined />
-                )
-              }
+              value={form.mode}
+              onChange={(_, value) => chooseMode(value)}
+              aria-labelledby="mode-label"
             >
-              {locating ? "Finding you…" : "Add my location"}
-            </Button>
+              <ToggleButton value="solo">Just me</ToggleButton>
+              <ToggleButton value="team" disabled={myTeams.length === 0}>
+                With my team
+              </ToggleButton>
+            </ToggleButtonGroup>
+            {myTeams.length === 0 && (
+              <p className="fv-row-meta">
+                Team visits open once a manager adds you to a team.
+              </p>
+            )}
+          </div>
+
+          {form.mode === "team" && (
+            <>
+              {myTeams.length > 1 && (
+                <TextField
+                  select
+                  label="Team"
+                  value={form.team ?? ""}
+                  onChange={(e) => {
+                    set("team", Number(e.target.value));
+                    set("participants", []);
+                  }}
+                  error={Boolean(errors.team)}
+                  helperText={errors.team}
+                >
+                  {myTeams.map((t) => (
+                    <MenuItem key={t.id} value={t.id}>
+                      {t.name}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              )}
+              {team && (
+                <div>
+                  <span className="fv-field-label">
+                    Who was with you? Everyone ticked gets credit.
+                  </span>
+                  <div className="fv-chips">
+                    {team.members
+                      .filter((m) => m.id !== (visit?.author.id ?? me.id))
+                      .map((m) => {
+                        const on = form.participants.includes(m.id);
+                        return (
+                          <Chip
+                            key={m.id}
+                            label={m.name}
+                            role="checkbox"
+                            aria-checked={on}
+                            variant={on ? "filled" : "outlined"}
+                            className={on ? "fv-chip-selected" : undefined}
+                            onClick={() => toggleParticipant(m.id)}
+                          />
+                        );
+                      })}
+                  </div>
+                  {errors.participants && (
+                    <p className="fv-overdue" style={{ fontSize: 13 }}>
+                      {errors.participants}
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
           )}
-        </div>
+        </Step>
+
+        <Step n={3} title="How it went">
+          {chipGroup("purpose", PURPOSES, form.purpose)}
+          {chipGroup("outcome", OUTCOMES, form.outcome)}
+
+          <div>
+            <span className="fv-field-label" id="interest-label">
+              Their interest
+            </span>
+            <Rating
+              value={form.interest}
+              onChange={(_, value) => set("interest", value)}
+              size="large"
+              aria-labelledby="interest-label"
+              getLabelText={(value) => `${value} out of 5`}
+            />
+          </div>
+        </Step>
+
+        <Step n={4} title="Who you met">
+          <TextField
+            label="Who you met"
+            value={form.met_name}
+            onChange={(e) => set("met_name", e.target.value)}
+          />
+          <TextField
+            label="Their role"
+            placeholder="For example, procurement officer"
+            value={form.met_role}
+            onChange={(e) => set("met_role", e.target.value)}
+          />
+          <TextField
+            label="Notes"
+            multiline
+            minRows={3}
+            value={form.notes}
+            onChange={(e) => set("notes", e.target.value)}
+            slotProps={{ htmlInput: { maxLength: 4000 } }}
+          />
+        </Step>
+
+        <Step n={5} title="What happens next">
+          <TextField
+            label="Next step"
+            value={form.next_step}
+            onChange={(e) => set("next_step", e.target.value)}
+            slotProps={{ htmlInput: { maxLength: 300 } }}
+          />
+          <TextField
+            type="date"
+            label="Follow up on"
+            value={form.follow_up_on}
+            onChange={(e) => set("follow_up_on", e.target.value)}
+            error={Boolean(errors.follow_up_on)}
+            helperText={errors.follow_up_on}
+            slotProps={{ inputLabel: { shrink: true } }}
+          />
+          <TextField
+            label="Possible deal value (GHS)"
+            inputMode="decimal"
+            value={form.deal_value}
+            onChange={(e) =>
+              set("deal_value", e.target.value.replace(/[^0-9.]/g, ""))
+            }
+            error={Boolean(errors.deal_value)}
+            helperText={errors.deal_value}
+          />
+
+          <div>
+            {form.location ? (
+              <Alert
+                severity="success"
+                action={
+                  <button
+                    type="button"
+                    className="fv-link-button"
+                    onClick={() => set("location", null)}
+                  >
+                    Remove
+                  </button>
+                }
+              >
+                Location added (within about {form.location.accuracy} m)
+              </Alert>
+            ) : (
+              <Button
+                variant="outlined"
+                fullWidth
+                onClick={locate}
+                disabled={locating}
+                startIcon={
+                  locating ? (
+                    <CircularProgress size={18} />
+                  ) : (
+                    <MyLocationOutlined />
+                  )
+                }
+              >
+                {locating ? "Finding you…" : "Add my location"}
+              </Button>
+            )}
+          </div>
+        </Step>
 
         {needsReason && (
           <TextField
