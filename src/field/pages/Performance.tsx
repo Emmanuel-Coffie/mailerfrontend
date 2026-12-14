@@ -135,7 +135,7 @@ export function PerformanceScreen() {
       </div>
 
       {report.error ? (
-        <LoadError message={report.error} retry={report.retry} />
+        <LoadError error={report.error} retry={report.retry} />
       ) : !data ? (
         <RowsSkeleton rows={5} />
       ) : (

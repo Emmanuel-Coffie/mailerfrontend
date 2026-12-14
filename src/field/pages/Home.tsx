@@ -123,7 +123,7 @@ export function Home() {
         <h2>Follow-ups</h2>
         <div className="fv-panel">
           {followUps.error ? (
-            <LoadError message={followUps.error} retry={followUps.retry} />
+            <LoadError error={followUps.error} retry={followUps.retry} />
           ) : !followUps.data ? (
             <RowsSkeleton rows={2} />
           ) : followUps.data.length === 0 ? (
@@ -142,7 +142,7 @@ export function Home() {
         <h2>Your latest visits</h2>
         <div className="fv-panel">
           {recent.error ? (
-            <LoadError message={recent.error} retry={recent.retry} />
+            <LoadError error={recent.error} retry={recent.retry} />
           ) : !recent.data ? (
             <RowsSkeleton rows={2} />
           ) : recent.data.results.length === 0 ? (

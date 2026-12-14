@@ -34,7 +34,14 @@ import CloseOutlined from "@mui/icons-material/CloseOutlined";
 import InboxOutlined from "@mui/icons-material/InboxOutlined";
 import ErrorOutlineOutlined from "@mui/icons-material/ErrorOutlineOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
-import type { ApiError } from "../api/types";
+import type { ApiError, ErrorKind } from "../api/types";
+import { errorAdvice } from "../api/errors";
+import WifiOffOutlined from "@mui/icons-material/WifiOffOutlined";
+import CloudOffOutlined from "@mui/icons-material/CloudOffOutlined";
+import HourglassEmptyOutlined from "@mui/icons-material/HourglassEmptyOutlined";
+import LockOutlined from "@mui/icons-material/LockOutlined";
+import SearchOffOutlined from "@mui/icons-material/SearchOffOutlined";
+import SyncProblemOutlined from "@mui/icons-material/SyncProblemOutlined";
 import { label, number } from "../hooks";
 
 const NoticeContext = createContext<(message: string) => void>(() => {});
@@ -114,51 +121,70 @@ export function StatusChip({ status }: { status: string }) {
     />
   );
 }
+const ERROR_LOOK: Record<
+  ErrorKind,
+  { icon: ReactNode; tone: "warning" | "error" | "info" }
+> = {
+  offline: { icon: <WifiOffOutlined />, tone: "warning" },
+  unreachable: { icon: <CloudOffOutlined />, tone: "warning" },
+  timeout: { icon: <HourglassEmptyOutlined />, tone: "warning" },
+  busy: { icon: <HourglassEmptyOutlined />, tone: "warning" },
+  limit: { icon: <HourglassEmptyOutlined />, tone: "warning" },
+  session: { icon: <LockOutlined />, tone: "info" },
+  permission: { icon: <LockOutlined />, tone: "info" },
+  missing: { icon: <SearchOffOutlined />, tone: "info" },
+  conflict: { icon: <SyncProblemOutlined />, tone: "warning" },
+  validation: { icon: <ErrorOutlineOutlined />, tone: "error" },
+  server: { icon: <ErrorOutlineOutlined />, tone: "error" },
+  unknown: { icon: <ErrorOutlineOutlined />, tone: "error" },
+};
+
+/** A calm, plain-language error panel. Pass a normalized ApiError, never raw server text. */
 export function ErrorNotice({
   error,
   retry,
+  compact = false,
 }: {
-  error?: ApiError;
+  error?: ApiError | null;
   retry?: () => void;
+  compact?: boolean;
 }) {
   if (!error) return null;
-  const context =
-    error.statusCode === 401
-      ? "Your session may have expired. Sign in again and retry."
-      : error.statusCode === 403
-        ? "Your account does not have permission for this action."
-        : error.statusCode === 404
-          ? "The requested record may have been removed or the link may be outdated."
-          : error.statusCode && error.statusCode >= 500
-            ? "An unexpected issue occurred. Your saved information remains safe. Please try again."
-            : !error.statusCode
-              ? "Unable to reach the service. Please check your internet connection and try again."
-              : undefined;
+  const kind = error.kind ?? "unknown";
+  const look = ERROR_LOOK[kind];
+  const advice = errorAdvice(kind);
+  const showAdvice =
+    !compact && error.message !== advice && kind !== "validation";
   return (
-    <Alert
-      severity="error"
-      icon={<ErrorOutlineOutlined fontSize="inherit" />}
-      sx={{ mb: 2.5 }}
-      action={
-        retry ? (
-          <MuiButton color="inherit" variant="text" onClick={retry}>
-            Try again
-          </MuiButton>
-        ) : undefined
-      }
+    <div
+      className={`error-panel error-panel-${look.tone}`}
+      role="alert"
+      aria-live="assertive"
     >
-      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-        {error.message}
-      </Typography>
-      {context && (
-        <Typography
-          variant="caption"
-          sx={{ display: "block", mt: 0.35, opacity: 0.86 }}
+      <span className="error-panel-icon" aria-hidden>
+        {look.icon}
+      </span>
+      <div className="error-panel-body">
+        <strong>{error.title ?? "Something went wrong"}</strong>
+        <p>{error.message}</p>
+        {showAdvice && <p className="error-panel-advice">{advice}</p>}
+        {error.reference && (
+          <p className="error-panel-ref">
+            Reference for support: <code>{error.reference}</code>
+          </p>
+        )}
+      </div>
+      {retry && (
+        <MuiButton
+          variant="outlined"
+          size="small"
+          onClick={retry}
+          className="error-panel-action"
         >
-          {context}
-        </Typography>
+          Try again
+        </MuiButton>
       )}
-    </Alert>
+    </div>
   );
 }
 export function Loading({ rows = 4 }: { rows?: number }) {

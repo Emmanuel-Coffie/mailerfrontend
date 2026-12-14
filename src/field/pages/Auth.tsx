@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
-import { Alert, Button, Link, TextField } from "@mui/material";
+import { Button, Link, TextField } from "@mui/material";
+import { ErrorNotice } from "../../components/ui";
+import type { ApiError } from "../../api/types";
 import { GreenHaulLogo } from "../../components/Logo";
 import { useFieldAuth } from "../auth";
 import { fieldApi, normalizeError } from "../api";
@@ -18,7 +20,7 @@ export function FieldLogin() {
   const { me, login } = useFieldAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const target = (location.state as { from?: string } | null)?.from || "/field";
 
@@ -31,11 +33,11 @@ export function FieldLogin() {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       await login(String(form.get("username")), String(form.get("password")));
     } catch (err) {
-      setError(normalizeError(err).message);
+      setError(normalizeError(err));
     } finally {
       setBusy(false);
     }
@@ -47,7 +49,7 @@ export function FieldLogin() {
       <h1>Sign in to log your visits</h1>
       <p className="lead">Use the account a manager approved for you.</p>
       <form onSubmit={submit} className="fv-form" noValidate>
-        {error && <Alert severity="error">{error}</Alert>}
+        <ErrorNotice error={error} compact />
         <TextField
           name="username"
           label="Username"
@@ -79,7 +81,7 @@ export function FieldLogin() {
 
 export function FieldSignup() {
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -98,7 +100,7 @@ export function FieldSignup() {
     }
     setBusy(true);
     setErrors({});
-    setError("");
+    setError(null);
     try {
       const result = await fieldApi.signup({
         full_name: form.full_name ?? "",
@@ -111,7 +113,7 @@ export function FieldSignup() {
     } catch (err) {
       const problem = normalizeError(err);
       setErrors(problem.fieldErrors);
-      if (!Object.keys(problem.fieldErrors).length) setError(problem.message);
+      if (!Object.keys(problem.fieldErrors).length) setError(problem);
     } finally {
       setBusy(false);
     }
@@ -143,7 +145,7 @@ export function FieldSignup() {
         A manager approves new accounts and adds you to your team.
       </p>
       <form onSubmit={submit} className="fv-form" noValidate>
-        {error && <Alert severity="error">{error}</Alert>}
+        <ErrorNotice error={error} compact />
         <TextField
           {...field("full_name")}
           label="Full name"

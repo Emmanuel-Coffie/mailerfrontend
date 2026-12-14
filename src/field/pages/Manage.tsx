@@ -114,9 +114,7 @@ export function More() {
       <section className="fv-section">
         <h2>Your teams</h2>
         <div className="fv-panel">
-          {teams.error && (
-            <LoadError message={teams.error} retry={teams.retry} />
-          )}
+          {teams.error && <LoadError error={teams.error} retry={teams.retry} />}
           {!teams.data && !teams.error && <RowsSkeleton rows={1} />}
           {teams.data && mine.length === 0 && (
             <Empty title="You are not on a team yet">
@@ -477,7 +475,7 @@ export function People() {
       </div>
       <div className="fv-panel" style={{ marginTop: 12 }}>
         {people.error && (
-          <LoadError message={people.error} retry={people.retry} />
+          <LoadError error={people.error} retry={people.retry} />
         )}
         {!people.data && !people.error && <RowsSkeleton />}
         {people.data && shown.length === 0 && (
@@ -583,7 +581,7 @@ export function Teams() {
       action={<Button onClick={() => setCreating(true)}>New team</Button>}
     >
       <div className="fv-panel">
-        {teams.error && <LoadError message={teams.error} retry={teams.retry} />}
+        {teams.error && <LoadError error={teams.error} retry={teams.retry} />}
         {!teams.data && !teams.error && <RowsSkeleton />}
         {teams.data?.length === 0 && (
           <Empty title="No teams yet">
@@ -658,7 +656,7 @@ export function TeamDetail() {
   if (team.error)
     return (
       <Screen title="Team" back="/field/teams">
-        <LoadError message={team.error} retry={team.retry} />
+        <LoadError error={team.error} retry={team.retry} />
       </Screen>
     );
   if (!team.data)
@@ -969,7 +967,7 @@ export function AuditLog() {
         {state.loading && <RowsSkeleton rows={rows.length ? 1 : 6} />}
         {state.error && (
           <LoadError
-            message={state.error}
+            error={state.error}
             retry={() => setAttempt((n) => n + 1)}
           />
         )}

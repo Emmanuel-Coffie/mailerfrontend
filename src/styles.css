@@ -2711,3 +2711,79 @@ img {
     transform: scale(0.38);
   }
 }
+
+/* Error panels: calm, specific, with one clear next step. */
+.error-panel {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid;
+  background: var(--panel-bg);
+  border-color: var(--panel-border);
+  color: var(--color-text);
+}
+.error-panel-warning {
+  --panel-bg: #fdf6ea;
+  --panel-border: #efd9b3;
+  --panel-ink: #8a5a12;
+}
+.error-panel-error {
+  --panel-bg: #fcf1f0;
+  --panel-border: #efcdca;
+  --panel-ink: #a83434;
+}
+.error-panel-info {
+  --panel-bg: #eef4f2;
+  --panel-border: #cbdcd5;
+  --panel-ink: #245c58;
+}
+.error-panel-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--panel-ink);
+  border: 1px solid var(--panel-border);
+}
+.error-panel-body strong {
+  display: block;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.error-panel-body p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.error-panel-advice,
+.error-panel-ref {
+  color: var(--color-secondary);
+}
+.error-panel-ref {
+  font-size: 12.5px !important;
+  margin-top: 6px !important;
+}
+.error-panel-action.MuiButton-root {
+  align-self: center;
+  white-space: nowrap;
+  border-color: var(--panel-border);
+  color: var(--panel-ink);
+  background: #fff;
+}
+@media (max-width: 520px) {
+  .error-panel {
+    grid-template-columns: auto 1fr;
+  }
+  .error-panel-action.MuiButton-root {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-height: 44px;
+  }
+}

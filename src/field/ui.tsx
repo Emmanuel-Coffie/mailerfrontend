@@ -3,6 +3,8 @@ import { Link as RouterLink } from "react-router-dom";
 import { Alert, Avatar, IconButton, Skeleton, Typography } from "@mui/material";
 import ArrowBackOutlined from "@mui/icons-material/ArrowBackOutlined";
 import { normalizeError, OUTCOMES, initials, type Outcome } from "./api";
+import { ErrorNotice } from "../components/ui";
+import type { ApiError } from "../api/types";
 
 export const OUTCOME_TONE: Record<Outcome, string> = {
   interested: "#287457",
@@ -116,20 +118,20 @@ export function RowsSkeleton({ rows = 4 }: { rows?: number }) {
 export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   const [state, setState] = useState<{
     data: T | null;
-    error: string;
+    error: ApiError | null;
     loading: boolean;
-  }>({ data: null, error: "", loading: true });
+  }>({ data: null, error: null, loading: true });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
-    setState((s) => ({ ...s, loading: true, error: "" }));
+    setState((s) => ({ ...s, loading: true, error: null }));
     load().then(
-      (data) => live && setState({ data, error: "", loading: false }),
+      (data) => live && setState({ data, error: null, loading: false }),
       (error) =>
         live &&
         setState({
           data: null,
-          error: normalizeError(error).message,
+          error: normalizeError(error),
           loading: false,
         }),
     );
@@ -141,27 +143,27 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
   return {
     ...state,
     retry: () => setAttempt((n) => n + 1),
-    setData: (data: T) => setState({ data, error: "", loading: false }),
+    setData: (data: T) => setState({ data, error: null, loading: false }),
   };
 }
 
+/** A screen or section that could not load: what happened, what to do, and a retry. */
 export function LoadError({
-  message,
+  error,
   retry,
 }: {
-  message: string;
+  error: ApiError | string | null;
   retry: () => void;
 }) {
-  return (
-    <Alert
-      severity="error"
-      action={
-        <button type="button" className="fv-link-button" onClick={retry}>
-          Try again
-        </button>
-      }
-    >
-      {message}
-    </Alert>
-  );
+  if (!error) return null;
+  const problem: ApiError =
+    typeof error === "string"
+      ? {
+          message: error,
+          fieldErrors: {},
+          title: "This didn't load",
+          kind: "unknown",
+        }
+      : error;
+  return <ErrorNotice error={problem} retry={retry} />;
 }

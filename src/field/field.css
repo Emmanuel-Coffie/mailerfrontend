@@ -497,3 +497,20 @@ body:has(.fv-app) .MuiButton-outlinedError:hover {
   height: 36px;
   font-size: 14px;
 }
+
+/* Account could not load (offline, server busy): keep the person signed in. */
+.fv-blocked {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: max(24px, env(safe-area-inset-top)) 20px
+    max(24px, env(safe-area-inset-bottom));
+  max-width: 520px;
+  margin: 0 auto;
+}
+.fv-blocked .fv-link-button {
+  align-self: center;
+  min-height: 44px;
+}

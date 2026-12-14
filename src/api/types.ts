@@ -170,10 +170,29 @@ export interface PaginatedResponse<T> {
   previous: string | null;
   results: T[];
 }
+export type ErrorKind =
+  | "offline"
+  | "unreachable"
+  | "timeout"
+  | "session"
+  | "permission"
+  | "missing"
+  | "conflict"
+  | "validation"
+  | "limit"
+  | "busy"
+  | "server"
+  | "unknown";
 export interface ApiError {
+  /** One friendly sentence; never framework or server internals. */
   message: string;
   fieldErrors: Record<string, string>;
   statusCode?: number;
+  /** Short heading for error panels, such as "You're offline". */
+  title?: string;
+  kind?: ErrorKind;
+  /** Server reference for support when something failed on our side. */
+  reference?: string;
 }
 export interface ImportResult {
   preview?: boolean;

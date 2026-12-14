@@ -13,6 +13,7 @@ import {
   Typography,
   ThemeProvider,
   CssBaseline,
+  Stack,
 } from "@mui/material";
 import ErrorOutlineOutlined from "@mui/icons-material/ErrorOutlineOutlined";
 import { theme } from "./theme";
@@ -109,26 +110,53 @@ function NotFound() {
     </>
   );
 }
+const STALE_BUILD =
+  /dynamically imported module|Importing a module script failed|error loading dynamically imported|ChunkLoadError|Loading chunk/i;
+
 function RouteError() {
   const error = useRouteError();
   const notFound = isRouteErrorResponse(error) && error.status === 404;
+  const stale = error instanceof Error && STALE_BUILD.test(error.message);
+  const inField = window.location.pathname.startsWith("/field");
+  const home = inField ? "/field" : "/dashboard";
+  if (!notFound && !stale && import.meta.env.DEV) console.error(error);
+  const title = notFound
+    ? "Page not found"
+    : stale
+      ? "A new version is ready"
+      : "This page stopped working";
+  const body = notFound
+    ? "The link may be out of date, or the page may have moved."
+    : stale
+      ? "We updated the app while you had it open. Reload to continue; nothing you saved is lost."
+      : "This wasn't caused by anything you did. Reload the page; if it happens again, go back and try once more. Your saved records are safe.";
   return (
     <div className="page">
-      <section className="panel route-error">
+      <section className="panel route-error" role="alert">
         <div className="error-code">
           <ErrorOutlineOutlined />
         </div>
-        <Typography variant="h1">
-          {notFound ? "Page not found" : "This page could not be loaded"}
-        </Typography>
+        <Typography variant="h1">{title}</Typography>
         <Typography color="text.secondary" sx={{ my: 2.2 }}>
-          {notFound
-            ? "The page may have moved or the address may be incorrect."
-            : "An unexpected page error occurred. Your saved records remain safe and intact."}
+          {body}
         </Typography>
-        <MuiButton component="a" href="/dashboard">
-          Return to dashboard
-        </MuiButton>
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.2}>
+          {!notFound && (
+            <MuiButton
+              variant="contained"
+              onClick={() => window.location.reload()}
+            >
+              Reload
+            </MuiButton>
+          )}
+          <MuiButton
+            component="a"
+            href={home}
+            variant={notFound ? "contained" : "outlined"}
+          >
+            {inField ? "Back to field app" : "Back to dashboard"}
+          </MuiButton>
+        </Stack>
       </section>
     </div>
   );

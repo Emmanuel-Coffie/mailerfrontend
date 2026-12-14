@@ -118,16 +118,17 @@ describe("authentication and errors", () => {
       isAxiosError: true,
       response: { status: 400, data: { email: ["Already exists."] } },
     });
-    expect(parsed).toEqual({
+    expect(parsed).toMatchObject({
       message: "Already exists.",
       fieldErrors: { email: "Already exists." },
       statusCode: 400,
+      kind: "validation",
     });
   });
   it("explains network failure", () => {
-    expect(normalizeError({ isAxiosError: true }).message).toContain(
-      "Unable to reach",
-    );
+    const parsed = normalizeError({ isAxiosError: true });
+    expect(parsed.title).toBe("We couldn't reach the server");
+    expect(parsed.message).toContain("internet connection");
   });
 });
 describe("audience and templates", () => {

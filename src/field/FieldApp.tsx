@@ -8,6 +8,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { CircularProgress } from "@mui/material";
+import { ErrorNotice } from "../components/ui";
 import HomeOutlined from "@mui/icons-material/HomeOutlined";
 import FormatListBulletedOutlined from "@mui/icons-material/FormatListBulletedOutlined";
 import AddOutlined from "@mui/icons-material/AddOutlined";
@@ -41,12 +42,21 @@ const NAV = [
 ];
 
 function Shell() {
-  const { me, loading } = useFieldAuth();
+  const { me, loading, problem, reload, logout } = useFieldAuth();
   const location = useLocation();
   if (loading)
     return (
       <div className="fv-center">
         <CircularProgress aria-label="Loading" />
+      </div>
+    );
+  if (!me && problem)
+    return (
+      <div className="fv-blocked">
+        <ErrorNotice error={problem} retry={() => void reload()} />
+        <button type="button" className="fv-link-button" onClick={logout}>
+          Sign out instead
+        </button>
       </div>
     );
   if (!me)

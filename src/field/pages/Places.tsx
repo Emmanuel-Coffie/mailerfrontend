@@ -256,7 +256,7 @@ export function Places() {
         {state.loading && <RowsSkeleton rows={rows.length ? 1 : 5} />}
         {state.error && (
           <LoadError
-            message={state.error}
+            error={state.error}
             retry={() => setAttempt((n) => n + 1)}
           />
         )}
@@ -306,7 +306,7 @@ export function PlaceDetail() {
   if (error)
     return (
       <Screen title="Place" back="/field/places">
-        <LoadError message={error} retry={retry} />
+        <LoadError error={error} retry={retry} />
       </Screen>
     );
   if (!org)

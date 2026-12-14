@@ -7,11 +7,20 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { clearVisitDrafts, fieldApi, fieldSession, type Me } from "./api";
+import {
+  clearVisitDrafts,
+  fieldApi,
+  fieldSession,
+  normalizeError,
+  type Me,
+} from "./api";
+import type { ApiError } from "../api/types";
 
 interface FieldAuth {
   me: Me | null;
   loading: boolean;
+  /** Why the account could not be loaded, when the session itself is still valid. */
+  problem: ApiError | null;
   login: (username: string, password: string) => Promise<void>;
   logout: () => void;
   reload: () => Promise<void>;
@@ -23,6 +32,7 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
   const token = useSyncExternalStore(fieldSession.subscribe, fieldSession.get);
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(Boolean(token));
+  const [problem, setProblem] = useState<ApiError | null>(null);
 
   const reload = useCallback(async () => {
     if (!fieldSession.get()) {
@@ -31,29 +41,38 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     setLoading(true);
+    setProblem(null);
     try {
       setMe(await fieldApi.me());
-    } catch {
-      fieldSession.clear();
+    } catch (err) {
+      const parsed = normalizeError(err);
       setMe(null);
+      // Only an ended or refused session signs someone out; no signal or a busy
+      // server keeps them signed in so they can simply try again.
+      if (parsed.kind === "session" || parsed.kind === "permission") {
+        fieldSession.clear();
+      } else {
+        setProblem(parsed);
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (token && !me) void reload();
+    if (token && !me && !problem) void reload();
     if (!token) {
       setMe(null);
       setLoading(false);
     }
-  }, [token, me, reload]);
+  }, [token, me, problem, reload]);
 
   return (
     <Context.Provider
       value={{
         me,
         loading,
+        problem,
         reload,
         login: async (username, password) => {
           await fieldApi.login(username, password);
@@ -61,6 +80,7 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
         },
         logout: () => {
           clearVisitDrafts();
+          setProblem(null);
           fieldSession.clear();
           setMe(null);
         },

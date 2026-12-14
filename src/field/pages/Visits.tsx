@@ -118,7 +118,7 @@ export function VisitList({
       ))}
       {loading && <RowsSkeleton rows={visits.length ? 1 : 4} />}
       {error && (
-        <LoadError message={error} retry={() => load(pages.length + 1)} />
+        <LoadError error={error} retry={() => load(pages.length + 1)} />
       )}
       {!loading && !error && visits.length === 0 && empty}
       {more && !loading && (
@@ -277,7 +277,7 @@ export function VisitDetail() {
   if (error)
     return (
       <Screen title="Visit" back="/field/visits">
-        <LoadError message={error} retry={retry} />
+        <LoadError error={error} retry={retry} />
       </Screen>
     );
   if (!visit)

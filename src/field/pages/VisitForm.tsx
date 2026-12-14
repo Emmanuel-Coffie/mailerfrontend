@@ -313,7 +313,7 @@ export function VisitForm() {
   if (loadError)
     return (
       <Screen title="Edit visit" back="/field/visits">
-        <LoadError message={loadError} retry={() => window.location.reload()} />
+        <LoadError error={loadError} retry={() => window.location.reload()} />
       </Screen>
     );
   if (editing && !visit)
