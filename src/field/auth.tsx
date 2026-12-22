@@ -63,6 +63,8 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (token && !me && !problem) void reload();
     if (!token) {
+      // However the session ended, a signed-out phone must not keep showing messages.
+      void forgetPush();
       setMe(null);
       setLoading(false);
     }
@@ -81,7 +83,6 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
         },
         logout: () => {
           clearVisitDrafts();
-          void forgetPush();
           setProblem(null);
           fieldSession.clear();
           setMe(null);

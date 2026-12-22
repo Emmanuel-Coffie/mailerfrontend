@@ -447,6 +447,19 @@ describe("notifications", () => {
     expect(unsubscribe).toHaveBeenCalled();
   });
 
+  it("stop when the session ends without signing out", async () => {
+    phone("granted");
+    await turnOnPush(3);
+    fieldSession.set({ access: "field-access", refresh: "field-refresh" });
+    vi.spyOn(fieldApi, "me").mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 403, data: { detail: "No access." } },
+    });
+    unsubscribe.mockClear();
+    open("/field");
+    await waitFor(() => expect(unsubscribe).toHaveBeenCalled());
+  });
+
   it("are undone when the server refuses the phone", async () => {
     phone("granted").mockRejectedValue(new Error("down"));
     await expect(turnOnPush(3)).rejects.toThrow("down");
