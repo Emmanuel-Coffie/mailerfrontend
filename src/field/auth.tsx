@@ -14,6 +14,7 @@ import {
   normalizeError,
   type Me,
 } from "./api";
+import { forgetPush } from "./push";
 import type { ApiError } from "../api/types";
 
 interface FieldAuth {
@@ -80,6 +81,7 @@ export function FieldAuthProvider({ children }: { children: ReactNode }) {
         },
         logout: () => {
           clearVisitDrafts();
+          void forgetPush();
           setProblem(null);
           fieldSession.clear();
           setMe(null);

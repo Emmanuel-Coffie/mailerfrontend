@@ -21,6 +21,7 @@ import { VisitForm } from "./pages/VisitForm";
 import { VisitDetail, Visits } from "./pages/Visits";
 import { PlaceDetail, Places } from "./pages/Places";
 import { PerformanceScreen } from "./pages/Performance";
+import { ExportScreen } from "./pages/Export";
 import { AuditLog, More, People, TeamDetail, Teams } from "./pages/Manage";
 import "./field.css";
 
@@ -145,6 +146,7 @@ export default function FieldApp() {
           <Route path="places" element={<Places />} />
           <Route path="places/:id" element={<PlaceDetail />} />
           <Route path="performance" element={<PerformanceScreen />} />
+          <Route path="export" element={<ExportScreen />} />
           <Route path="more" element={<More />} />
           <Route element={<ManagerOnly />}>
             <Route path="people" element={<People />} />

@@ -7,6 +7,7 @@ import { daysAgo, fieldApi, formatDay, isoDate, type Visit } from "../api";
 import EventAvailableOutlined from "@mui/icons-material/EventAvailableOutlined";
 import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
 import { Empty, LoadError, RowsSkeleton, SectionHead, useLoad } from "../ui";
+import { NotificationCard } from "../Notifications";
 import { VisitRow } from "./Visits";
 
 function greeting() {
@@ -39,33 +40,45 @@ export function FollowUpRow({ visit }: { visit: Visit }) {
   const tone = DUE_TONE[state];
   const date = new Date(due + "T00:00:00");
   return (
-    <RouterLink to={`/field/visits/${visit.id}`} className="fv-item">
-      <span
-        className="fv-date-tile"
-        style={{ background: tone.fill, color: tone.ink }}
-        aria-hidden
-      >
-        <b>{date.getDate()}</b>
-        <small>
-          {date.toLocaleDateString(undefined, { month: "short" }).toUpperCase()}
-        </small>
-      </span>
-      <span style={{ minWidth: 0 }}>
-        <span className="fv-item-line">
-          <span className="fv-row-title">{visit.organization.name}</span>
-          <span className="fv-due" style={{ color: tone.ink }}>
-            {state === "today"
-              ? "Today"
-              : state === "overdue"
-                ? "Overdue"
-                : inDays(due)}
+    <div className="fv-follow">
+      <RouterLink to={`/field/visits/${visit.id}`} className="fv-item">
+        <span
+          className="fv-date-tile"
+          style={{ background: tone.fill, color: tone.ink }}
+          aria-hidden
+        >
+          <b>{date.getDate()}</b>
+          <small>
+            {date
+              .toLocaleDateString(undefined, { month: "short" })
+              .toUpperCase()}
+          </small>
+        </span>
+        <span style={{ minWidth: 0 }}>
+          <span className="fv-item-line">
+            <span className="fv-row-title">{visit.organization.name}</span>
+            <span className="fv-due" style={{ color: tone.ink }}>
+              {state === "today"
+                ? "Today"
+                : state === "overdue"
+                  ? "Overdue"
+                  : inDays(due)}
+            </span>
+          </span>
+          <span className="fv-row-meta" style={{ display: "block" }}>
+            {visit.next_step || "Follow up on the last visit"}
           </span>
         </span>
-        <span className="fv-row-meta" style={{ display: "block" }}>
-          {visit.next_step || "Follow up on the last visit"}
-        </span>
-      </span>
-    </RouterLink>
+      </RouterLink>
+      <RouterLink
+        to={`/field/log?organization=${visit.organization.id}`}
+        className="fv-follow-log"
+        aria-label={`Log a visit to ${visit.organization.name}`}
+      >
+        <AddOutlined fontSize="small" aria-hidden />
+        Log visit
+      </RouterLink>
+    </div>
   );
 }
 
@@ -149,6 +162,8 @@ export function Home() {
           Log a visit
         </Button>
       </div>
+
+      <NotificationCard />
 
       <section className="fv-section">
         <SectionHead title="Follow-ups" />

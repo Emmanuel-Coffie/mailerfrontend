@@ -225,6 +225,7 @@ export interface Performance {
   people?: (Summary & PersonBrief)[];
   teams?: (Summary & PersonBrief)[];
 }
+export type ExportKind = "pdf" | "xlsx";
 export interface AuditEntry {
   id: number;
   at: string;
@@ -456,6 +457,37 @@ export const fieldApi = {
     },
   ) =>
     fieldClient.patch<Person>(`${F}/people/${id}/`, change).then((r) => r.data),
+
+  exportReport: (
+    kind: ExportKind,
+    params: { scope: string; from: string; to: string },
+  ) =>
+    fieldClient
+      .get<Blob>(`${F}/export/${kind}/`, {
+        params,
+        responseType: "blob",
+        timeout: 120000,
+      })
+      .then((r) => r.data)
+      .catch(async (error: AxiosError) => {
+        // Problems arrive as a file too; read them back so people see the reason.
+        const body = error.response?.data;
+        if (error.response && body instanceof Blob)
+          error.response.data = JSON.parse(
+            await body.text().catch(() => "{}"),
+          ) as unknown;
+        throw error;
+      }),
+
+  pushSettings: () => get<{ public_key: string }>("/push/"),
+  pushSubscribe: (subscription: PushSubscriptionJSON) =>
+    fieldClient.post(F + "/push/subscribe/", {
+      endpoint: subscription.endpoint,
+      keys: subscription.keys,
+    }),
+  pushUnsubscribe: (endpoint: string) =>
+    fieldClient.post(F + "/push/unsubscribe/", { endpoint }),
+  pushTest: () => fieldClient.post(F + "/push/test/"),
 
   audit: (params: Record<string, string | number | undefined>) =>
     get<Page<AuditEntry>>("/audit/", params),

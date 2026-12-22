@@ -1,7 +1,15 @@
 /* Field visits: a phone-first shell that also sits centred on larger screens. */
 .fv-app {
   min-height: 100dvh;
+  line-height: 1.5;
   background: var(--color-background);
+}
+/* Hidden overflow on these would stop buttons from sticking to the screen. */
+html:has(.fv-app),
+body:has(.fv-app),
+#root:has(.fv-app) {
+  overflow: visible;
+  overflow-x: clip;
 }
 .fv-main {
   max-width: 620px;
@@ -227,6 +235,11 @@ a.fv-row:focus-visible {
   padding-inline: 16px;
   scrollbar-width: none;
 }
+.fv-step .MuiChip-root {
+  height: 40px;
+  border-radius: 20px;
+  font-size: 14px;
+}
 .fv-scroll-chips .MuiChip-root {
   flex: none;
 }
@@ -329,7 +342,8 @@ a.fv-row:focus-visible {
 
 /* Forms */
 .fv-form {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 18px;
 }
 .fv-field-label {
@@ -340,7 +354,7 @@ a.fv-row:focus-visible {
 }
 .fv-sticky {
   position: sticky;
-  bottom: calc(78px + env(safe-area-inset-bottom));
+  bottom: calc(88px + env(safe-area-inset-bottom));
   z-index: 5;
   padding: 10px 0 0;
   background: linear-gradient(transparent, var(--color-background) 30%);
@@ -1212,4 +1226,431 @@ a.fv-hero-title:hover {
 }
 .fv-audit > .MuiCollapse-root {
   grid-column: 2;
+}
+
+/* Log a visit: three short steps ------------------------------------------- */
+.fv-progress {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  position: relative;
+  outline: 0;
+  scroll-margin-top: 90px;
+}
+.fv-progress::before {
+  content: "";
+  position: absolute;
+  left: 17%;
+  right: 17%;
+  top: 19px;
+  border-top: 2px dashed #a9bfbc;
+}
+.fv-progress button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-secondary);
+}
+.fv-progress button:not(:disabled) {
+  cursor: pointer;
+}
+.fv-progress span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--color-background);
+  border: 2px solid #a9bfbc;
+  font-size: 14px;
+  font-weight: 800;
+}
+.fv-progress .here {
+  color: var(--color-dark);
+  font-weight: 750;
+}
+.fv-progress .here span {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+.fv-progress .past span {
+  background: var(--color-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.fv-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.fv-group legend {
+  padding: 0;
+}
+.fv-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.fv-problem {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--color-error);
+}
+.fv-inline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fv-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fv-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fv-choice {
+  --tone: var(--color-primary);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: 22px;
+  border: 1.5px solid #c3d0ce;
+  background: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.fv-choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.fv-choice:has(input:checked) {
+  background: var(--tone);
+  border-color: var(--tone);
+  color: #fff;
+}
+.fv-choice:has(input:focus-visible) {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 2px;
+}
+.fv-choice-person {
+  padding-left: 7px;
+}
+.fv-outcomes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fv-choice-outcome {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 88px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--tone) 11%, #fff);
+  color: color-mix(in srgb, var(--tone) 88%, #000);
+  font-weight: 700;
+}
+.fv-choice-outcome span {
+  display: flex;
+}
+.fv-picked {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 6px 12px 12px;
+  border-radius: 16px;
+}
+.fv-picked .fv-place-badge {
+  background: #fff !important;
+}
+.fv-picked .fv-row-meta {
+  color: var(--color-text);
+}
+.fv-pick-list {
+  display: grid;
+}
+.fv-pick {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  min-height: 60px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-subtle);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fv-pick:last-child {
+  border-bottom: 0;
+}
+.fv-pick-new {
+  color: var(--color-primary);
+}
+.fv-pick-plus {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1.5px dashed var(--color-primary);
+}
+.fv-quick {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--color-soft);
+  color: var(--color-dark);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fv-pick:focus-visible,
+.fv-quick:focus-visible,
+.fv-progress button:focus-visible,
+.fv-file:focus-visible,
+.fv-follow-log:focus-visible {
+  outline: 3px solid var(--color-bright);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.fv-actions {
+  display: flex;
+  gap: 10px;
+}
+.fv-actions .MuiButton-root {
+  flex: 1;
+}
+.fv-actions .MuiButton-outlined {
+  background: #fff;
+}
+.fv-done {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 34px 20px 26px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+  text-align: center;
+  outline: 0;
+}
+.fv-done-mark {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  background: #1d5c3f;
+  color: #fff;
+  box-shadow: 0 0 0 10px #d8eedd;
+  animation: fv-arrive 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.fv-done-mark svg {
+  font-size: 34px;
+}
+@keyframes fv-arrive {
+  from {
+    transform: scale(0.6);
+  }
+}
+.fv-done-title {
+  margin: 10px 0 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* Home: a follow-up with a shortcut to log it */
+.fv-follow {
+  display: grid;
+  border-bottom: 1px solid var(--color-subtle);
+}
+.fv-follow:last-child {
+  border-bottom: 0;
+}
+.fv-follow .fv-item {
+  border: 0;
+  padding-bottom: 6px;
+}
+.fv-follow-log {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: 0 0 4px 58px;
+  color: var(--color-primary);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.fv-invite {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  margin-top: 14px;
+  padding: 16px 8px 16px 16px;
+  border-radius: 18px;
+  background: #f6e5c8;
+  color: #4d300a;
+}
+.fv-invite > .MuiIconButton-root {
+  margin-top: -8px;
+  color: inherit;
+}
+.fv-invite-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #fff;
+}
+.fv-invite p {
+  margin: 2px 0 10px;
+  font-size: 13.5px;
+}
+.fv-setting {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid var(--color-border);
+}
+.fv-setting p {
+  margin: 2px 0 0;
+}
+
+/* Download a report */
+.fv-paper {
+  position: relative;
+  margin: 14px 0;
+  padding: 18px 18px 16px;
+  border-radius: 18px;
+  background: var(--color-dark);
+  color: #fff;
+}
+.fv-paper-dates {
+  font-size: 14px;
+  color: #b4c9c6;
+}
+.fv-paper dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 10px 0 0;
+}
+.fv-paper dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.fv-paper dt {
+  font-size: 12.5px;
+  color: #b4c9c6;
+}
+.fv-paper dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.fv-files {
+  display: grid;
+  gap: 10px;
+}
+.fv-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--color-border);
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fv-file:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+.fv-file:disabled {
+  cursor: default;
+}
+.fv-file strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+.fv-file-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 58px;
+  border-radius: 10px 18px 10px 10px;
+}
+.fv-ready {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: #d8eedd;
+  color: #1f5a37;
+}
+.fv-ready p {
+  margin: 2px 0 10px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+/* While logging, the main button takes the bottom of the screen instead of the tabs. */
+.fv-app:has(.fv-progress) .fv-nav {
+  display: none;
+}
+.fv-progress ~ .fv-sticky {
+  bottom: 0;
+  margin-bottom: -72px;
+  padding: 18px 0 calc(16px + env(safe-area-inset-bottom));
 }

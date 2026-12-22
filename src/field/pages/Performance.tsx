@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link as RouterLink, useSearchParams } from "react-router-dom";
-import { Chip } from "@mui/material";
+import { Button, Chip } from "@mui/material";
 import { useMe } from "../auth";
 import {
   OUTCOMES,
@@ -11,6 +11,7 @@ import {
   type Outcome,
   type Summary,
 } from "../api";
+import DownloadOutlined from "@mui/icons-material/DownloadOutlined";
 import ApartmentOutlined from "@mui/icons-material/ApartmentOutlined";
 import AssignmentOutlined from "@mui/icons-material/AssignmentOutlined";
 import DescriptionOutlined from "@mui/icons-material/DescriptionOutlined";
@@ -150,6 +151,10 @@ export function PerformanceScreen() {
     ...(me.is_manager ? [{ key: "all", label: "Everyone" }] : []),
   ];
   const data = report.data;
+  const canDownload =
+    me.is_manager ||
+    scope === "me" ||
+    me.teams.some((t) => t.is_lead && scope === `team:${t.id}`);
   const peak = data ? Math.max(1, ...data.daily.map((d) => d.visits)) : 1;
   const outcomes = data
     ? (Object.keys(OUTCOMES) as Outcome[]).filter(
@@ -158,7 +163,22 @@ export function PerformanceScreen() {
     : [];
 
   return (
-    <Screen title="Performance" back="/field/more">
+    <Screen
+      title="Performance"
+      back="/field/more"
+      action={
+        canDownload ? (
+          <Button
+            component={RouterLink}
+            to={`/field/export?scope=${encodeURIComponent(scope)}`}
+            variant="outlined"
+            startIcon={<DownloadOutlined />}
+          >
+            Report
+          </Button>
+        ) : undefined
+      }
+    >
       <div
         className="fv-scroll-chips"
         role="tablist"

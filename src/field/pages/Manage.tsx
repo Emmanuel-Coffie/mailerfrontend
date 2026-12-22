@@ -31,7 +31,9 @@ import HourglassTopOutlined from "@mui/icons-material/HourglassTopOutlined";
 import InsightsOutlined from "@mui/icons-material/InsightsOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import PeopleAltOutlined from "@mui/icons-material/PeopleAltOutlined";
+import DownloadOutlined from "@mui/icons-material/DownloadOutlined";
 import { useFieldAuth, useMe } from "../auth";
+import { NotificationSetting } from "../Notifications";
 import {
   fieldApi,
   formatDay,
@@ -248,6 +250,19 @@ export function More() {
             meta="Visits, places and deals"
             tone={1}
           />
+          <Tile
+            to="/field/export"
+            icon={<DownloadOutlined />}
+            title="Download a report"
+            meta={
+              me.is_manager
+                ? "Everyone’s visits, PDF or Excel"
+                : me.teams.some((t) => t.is_lead)
+                  ? "Your team’s visits, PDF or Excel"
+                  : "Your visits, PDF or Excel"
+            }
+            tone={5}
+          />
           {me.is_manager && (
             <>
               <Tile
@@ -276,6 +291,11 @@ export function More() {
             </>
           )}
         </div>
+      </section>
+
+      <section className="fv-section">
+        <h2>Settings</h2>
+        <NotificationSetting />
       </section>
 
       <Button
@@ -1333,6 +1353,7 @@ const AUDIT_FILTERS = [
   { key: "visit", label: "Visits" },
   { key: "organization", label: "Places" },
   { key: "team", label: "Teams" },
+  { key: "report", label: "Downloads" },
 ];
 
 const ACTION_LABEL: Record<string, string> = {
@@ -1355,6 +1376,7 @@ const ACTION_LABEL: Record<string, string> = {
   "team.join_cancelled": "Cancelled a join request",
   "team.join_approved": "Approved a join request",
   "team.join_declined": "Declined a join request",
+  "report.exported": "Downloaded a report",
 };
 
 function auditLook(action: string) {
@@ -1367,6 +1389,7 @@ function auditLook(action: string) {
     visit: [2, <AssignmentOutlined fontSize="small" />],
     organization: [6, <ApartmentOutlined fontSize="small" />],
     team: [0, <GroupsOutlined fontSize="small" />],
+    report: [5, <DownloadOutlined fontSize="small" />],
   };
   const [tone, icon] = map[group] ?? [7, <HistoryOutlined fontSize="small" />];
   if (failed)
